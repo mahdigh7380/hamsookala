@@ -25,10 +25,11 @@ import { RoleCode } from '@hamsookala/shared';
 export class ProductsController {
   constructor(private readonly service: ProductsService) {}
 
+  @Public()
   @Get()
-  @ApiOperation({ summary: 'لیست محصولات با قیمت سطح مشتری (بدون قیمت درهم)' })
+  @ApiOperation({ summary: 'لیست محصولات (مهمان بدون قیمت؛ مشتری تأییدشده با قیمت سطح خود)' })
   list(
-    @CurrentUser() user: AuthenticatedUser,
+    @CurrentUser() user: AuthenticatedUser | undefined,
     @Query('search') search?: string,
     @Query('categoryId') categoryId?: string,
   ) {

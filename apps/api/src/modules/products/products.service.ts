@@ -44,7 +44,7 @@ export class ProductsService {
       this.exchangeRate.getCurrentRate(),
     ]);
 
-    const level = (user.priceLevel as PriceLevel) || PriceLevel.LEVEL_3;
+    const level = (user?.priceLevel as PriceLevel) || PriceLevel.LEVEL_3;
 
     return products.map((p: any) => {
       const base = {
