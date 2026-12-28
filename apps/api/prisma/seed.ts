@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { RoleCode } from '@hamsookala/shared';
 
 const prisma = new PrismaClient();
@@ -90,6 +90,11 @@ main()
   .catch((e) => {
     console.error(e);
     process.exit(1);
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });
+  process.exit(1);
   })
   .finally(async () => {
     await prisma.$disconnect();
