@@ -158,7 +158,7 @@ export class CatalogImportService {
       throw new BadRequestException('این فایل قبلاً اعمال یا لغو شده است');
     }
 
-    const items = (batch.previewData as ParsedCatalogRow[]) || [];
+    const items = (batch.previewData as unknown as ParsedCatalogRow[]) || [];
     const incomingSkus = items.map((i) => i.sku);
 
     return this.prisma.$transaction(async (tx: any) => {
