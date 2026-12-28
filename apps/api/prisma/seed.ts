@@ -79,7 +79,10 @@ async function main() {
     await prisma.systemSetting.upsert({
       where: { key: setting.key },
       update: {},
-      create: setting,
+      create: {
+        ...setting,
+        value: setting.value === null ? Prisma.JsonNull : setting.value,
+      },
     });
   }
 
@@ -90,11 +93,6 @@ main()
   .catch((e) => {
     console.error(e);
     process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
-  process.exit(1);
   })
   .finally(async () => {
     await prisma.$disconnect();
