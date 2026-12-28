@@ -141,12 +141,6 @@ export default function LoginPage() {
             >
               ورود به پنل همکار / مشتری
             </a>
-            <a
-              href="/admin"
-              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-            >
-              ورود به پنل مدیریت
-            </a>
           </div>
         )}
       </div>

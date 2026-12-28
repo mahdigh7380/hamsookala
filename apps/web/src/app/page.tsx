@@ -6,7 +6,7 @@ export default function HomePage() {
       <header className="border-b border-slate-200 bg-white">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-4">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-lg font-bold text-white shadow-sm">
               ه
             </div>
             <div>
@@ -17,19 +17,13 @@ export default function HomePage() {
           <nav className="flex items-center gap-3 text-sm font-medium">
             <Link
               href="/dashboard"
-              className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+              className="rounded-xl px-4 py-2 text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
             >
               پنل همکاران
             </Link>
             <Link
-              href="/admin"
-              className="rounded-lg px-3 py-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-            >
-              پنل مدیریت
-            </Link>
-            <Link
               href="/login"
-              className="rounded-xl bg-blue-600 px-4 py-2 text-white shadow-sm transition hover:bg-blue-700"
+              className="rounded-xl bg-blue-600 px-5 py-2 text-white shadow-sm transition hover:bg-blue-700"
             >
               ورود / ثبت‌نام
             </Link>
@@ -37,44 +31,53 @@ export default function HomePage() {
         </div>
       </header>
 
-      <section className="mx-auto max-w-6xl px-6 py-16 text-center">
-        <h2 className="text-3xl font-bold leading-snug text-slate-900 sm:text-4xl">
-          سامانه جامع فروش عمده لوازم جانبی موبایل لیام
+      <section className="mx-auto max-w-6xl px-6 py-20 text-center">
+        <h2 className="text-3xl font-extrabold leading-snug text-slate-900 sm:text-5xl">
+          پخش عمده لوازم جانبی موبایل لیام
         </h2>
-        <p className="mx-auto mt-4 max-w-2xl text-base leading-8 text-slate-600">
-          قیمت‌گذاری چندسطحی لحظه‌ای بر اساس نرخ درهم، کیف پول و دفتر کل دوطرفه،
-          پرداخت نقدی و چکی تا ۱۰۰ روز، شبکه فروش با پورسانت دو سطحی و اتصال به ربات تلگرام.
+        <p className="mx-auto mt-5 max-w-2xl text-base leading-8 text-slate-600">
+          خرید مستقیم و عمده برای مغازه‌داران و همکاران با قیمت‌گذاری چندسطحی لحظه‌ای،
+          تسویه نقدی و چکی تا ۱۰۰ روز، کیف پول اعتباری و پورسانت شبکه فروش.
         </p>
 
-        <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+        <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
           <Link
             href="/login"
-            className="rounded-xl bg-blue-600 px-7 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-blue-700"
+            className="rounded-xl bg-blue-600 px-8 py-3.5 text-sm font-semibold text-white shadow-md shadow-blue-600/20 transition hover:bg-blue-700"
           >
             ورود همکاران با شماره موبایل
           </Link>
           <Link
             href="/dashboard"
-            className="rounded-xl border border-slate-300 bg-white px-7 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            className="rounded-xl border border-slate-300 bg-white px-8 py-3.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
           >
-            ورود به پنل مشتری
-          </Link>
-          <Link
-            href="/admin"
-            className="rounded-xl border border-slate-300 bg-white px-7 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
-          >
-            ورود به پنل مدیریت
+            مشاهده پنل مشتری
           </Link>
         </div>
 
-        <div className="mt-14 grid gap-4 text-right sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-16 grid gap-5 text-right sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { title: 'قیمت‌گذاری ۳ سطحی', desc: 'محاسبه خودکار قیمت نقدی و چکی بر اساس سطح مشتری و گرد کردن ۱۰۰۰ تومانی' },
-            { title: 'کیف پول و دفتر کل', desc: 'حسابداری دوطرفه، اعتبار منفی کنترل‌شده و جلوگیری از تراکنش تکراری' },
-            { title: 'چک کاغذی و دیجیتال', desc: 'پشتیبانی از تسویه ترکیبی چندچکه تا سررسید حداکثر ۱۰۰ روزه' },
-            { title: 'شبکه فروش و پورسانت', desc: 'ساختار درختی ضد چرخه با پورسانت ۵٪ سطح اول و ۳٪ سطح دوم' },
+            {
+              title: 'قیمت‌گذاری ۳ سطحی',
+              desc: 'محاسبه دقیق قیمت نقدی و چکی بر اساس سطح همکاری شما با گرد کردن ۱۰۰۰ تومانی.',
+            },
+            {
+              title: 'کیف پول و اعتبار',
+              desc: 'دفتر کل دوطرفه، شارژ نقدی و چکی و امکان خرید اعتباری تا سقف تعیین‌شده.',
+            },
+            {
+              title: 'چک کاغذی و دیجیتال',
+              desc: 'پشتیبانی از تسویه ترکیبی چندچکه با سررسید حداکثر ۱۰۰ روز پس از صدور فاکتور.',
+            },
+            {
+              title: 'شبکه فروش و پورسانت',
+              desc: 'دریافت خودکار پورسانت ۵٪ سطح اول و ۳٪ سطح دوم پس از تسویه کامل فاکتورها.',
+            },
           ].map((item) => (
-            <div key={item.title} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div
+              key={item.title}
+              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm transition hover:border-blue-200 hover:shadow-md"
+            >
               <h3 className="text-base font-bold text-slate-900">{item.title}</h3>
               <p className="mt-2 text-sm leading-6 text-slate-600">{item.desc}</p>
             </div>
