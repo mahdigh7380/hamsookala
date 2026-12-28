@@ -382,3 +382,96 @@ model LedgerEntry {
   @@index([transactionId])
   @@map("ledger_entries")
 }
+
+// =====================================
+// Phase 5: Orders, Invoices, Payments & Cheques
+// =====================================
+
+model Order {
+  id                        String      @id @default(cuid())
+  orderNumber               String      @unique
+  userId                    String
+  status                    String      @default("PENDING_REVIEW")
+  revisionNumber            Int         @default(1)
+  customerConfirmedRevision Int         @default(1)
+  notes                     String?
+  createdAt                 DateTime    @default(now())
+  updatedAt                 DateTime    @updatedAt
+  items                     OrderItem[]
+  invoices                  Invoice[]
+
+  @@index([userId, status])
+  @@map("orders")
+}
+
+model OrderItem {
+  id             String   @id @default(cuid())
+  orderId        String
+  productId      String
+  sku            String
+  name           String
+  quantity       Int
+  unitPriceToman Decimal  @db.Decimal(18, 0)
+  lineTotalToman Decimal  @db.Decimal(18, 0)
+  order          Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Invoice {
+  id              String    @id @default(cuid())
+  invoiceNumber   String    @unique
+  orderId         String
+  userId          String
+  priceLevel      PriceLevel
+  exchangeRate    Decimal   @db.Decimal(18, 4)
+  pricingBasis    String    // CASH | CHEQUE
+  subtotalToman   Decimal   @db.Decimal(18, 0)
+  discountToman   Decimal   @default(0) @db.Decimal(18, 0)
+  taxAmountToman  Decimal   @default(0) @db.Decimal(18, 0)
+  finalAmountToman Decimal  @db.Decimal(18, 0)
+  paidAmountToman Decimal   @default(0) @db.Decimal(18, 0)
+  status          String    @default("UNPAID")
+  issuedAt        DateTime  @default(now())
+  order           Order     @relation(fields: [orderId], references: [id])
+  payments        Payment[]
+
+  @@index([userId, status])
+  @@index([orderId])
+  @@map("invoices")
+}
+
+model Payment {
+  id          String   @id @default(cuid())
+  invoiceId   String
+  method      String   // WALLET | CARD_TO_CARD | CHEQUE_PAPER | CHEQUE_DIGITAL | COMBINED
+  amountToman Decimal  @db.Decimal(18, 0)
+  receiptUrl  String?
+  status      String   @default("PENDING") // PENDING | VERIFIED | REJECTED
+  verifiedById String?
+  notes       String?
+  createdAt   DateTime @default(now())
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  cheques     Cheque[]
+
+  @@index([invoiceId, status])
+  @@map("payments")
+}
+
+model Cheque {
+  id             String   @id @default(cuid())
+  paymentId      String
+  type           String   // PAPER | DIGITAL
+  amountToman    Decimal  @db.Decimal(18, 0)
+  dueDate        DateTime
+  imageUrl       String?
+  status         String   @default("PENDING") // PENDING | VERIFIED | REJECTED | RETURNED
+  accountantNote String?
+  createdAt      DateTime @default(now())
+  payment        Payment  @relation(fields: [paymentId], references: [id], onDelete: Cascade)
+
+  @@index([paymentId, status])
+  @@index([dueDate])
+  @@map("cheques")
+}
