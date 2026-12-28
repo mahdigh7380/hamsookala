@@ -15,14 +15,12 @@ export default function CustomerDashboardPage() {
     const rawUser = localStorage.getItem('hamsookala_user');
     const token = localStorage.getItem('hamsookala_access_token');
     if (rawUser) setUser(JSON.parse(rawUser));
-    if (token) {
-      fetch('/api/v1/products', {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-        .then((r) => (r.ok ? r.json() : []))
-        .then((data) => setProducts(Array.isArray(data) ? data : []))
-        .catch(() => {});
-    }
+    const headers: Record<string, string> = {};
+    if (token) headers['Authorization'] = `Bearer ${token}`;
+    fetch('/api/v1/products', { headers })
+      .then((r) => (r.ok ? r.json() : []))
+      .then((data) => setProducts(Array.isArray(data) ? data : []))
+      .catch(() => {});
   }, []);
 
   const filtered = products.filter(
