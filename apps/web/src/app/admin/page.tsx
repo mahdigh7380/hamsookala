@@ -159,9 +159,13 @@ export default function AdminDashboardPage() {
               <input
                 type="tel"
                 dir="ltr"
+                inputMode="numeric"
+                maxLength={11}
+                minLength={11}
+                pattern="09[0-9]{9}"
                 placeholder="09123456789"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value)}
+                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-left text-sm focus:border-blue-600 focus:outline-none"
                 required
               />
