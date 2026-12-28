@@ -50,6 +50,11 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.message || 'کد تأیید نامعتبر است');
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('hamsookala_access_token', data.accessToken);
+        localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
+        localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
+      }
       setStep('done');
       setMessage(`ورود موفق! وضعیت حساب: ${data.user.status}`);
     } catch (err: any) {
@@ -126,6 +131,23 @@ export default function LoginPage() {
               {loading ? 'در حال بررسی...' : 'تأیید و ورود'}
             </button>
           </form>
+        )}
+
+        {step === 'done' && (
+          <div className="mt-6 flex flex-col gap-3">
+            <a
+              href="/dashboard"
+              className="w-full rounded-xl bg-blue-600 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-blue-700"
+            >
+              ورود به پنل همکار / مشتری
+            </a>
+            <a
+              href="/admin"
+              className="w-full rounded-xl border border-slate-300 bg-white py-2.5 text-center text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+            >
+              ورود به پنل مدیریت
+            </a>
+          </div>
         )}
       </div>
     </main>
