@@ -19,6 +19,8 @@ import { CatalogImportModule } from './modules/catalog-import/catalog-import.mod
 import { UsersModule } from './modules/users/users.module';
 import { ReferralModule } from './modules/referral/referral.module';
 import { CommissionModule } from './modules/commission/commission.module';
+import { LedgerModule } from './modules/ledger/ledger.module';
+import { WalletModule } from './modules/wallet/wallet.module';
 
 @Module({
   imports: [
@@ -44,6 +46,8 @@ import { CommissionModule } from './modules/commission/commission.module';
     UsersModule,
     ReferralModule,
     CommissionModule,
+    LedgerModule,
+    WalletModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

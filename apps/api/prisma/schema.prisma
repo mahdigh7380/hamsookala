@@ -89,6 +89,7 @@ model User {
   referralChanges  ReferralHistory[]       @relation("ReferralTargetUser")
   referralActions  ReferralHistory[]       @relation("ReferralAdminUser")
   commissions      Commission[]            @relation("CommissionBeneficiary")
+  wallet           Wallet?
 
   @@index([status])
   @@index([referrerId])
@@ -328,4 +329,56 @@ model Commission {
   @@index([beneficiaryId, createdAt])
   @@index([invoiceId])
   @@map("commissions")
+}
+
+// =====================================
+// Phase 4: Wallet & Double-Entry Ledger
+// =====================================
+
+model Wallet {
+  id            String        @id @default(cuid())
+  userId        String        @unique
+  cachedBalance Decimal       @default(0) @db.Decimal(18, 0)
+  creditLimit   Decimal       @default(0) @db.Decimal(18, 0) // Positive number representing allowed negative limit (e.g. 20000000 allows down to -20000000)
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  entries       LedgerEntry[]
+
+  @@map("wallets")
+}
+
+model LedgerTransaction {
+  id             String              @id @default(cuid())
+  idempotencyKey String              @unique
+  type           String              // WALLET_CHARGE_CASH | WALLET_CHARGE_CHEQUE | INVOICE_PAYMENT | COMMISSION_CREDIT | COMMISSION_REVERSAL | MANUAL_ADJUSTMENT | REVERSAL
+  description    String
+  referenceType  String?
+  referenceId    String?
+  reversesTxId   String?             @unique
+  reversesTx     LedgerTransaction?  @relation("TxReversal", fields: [reversesTxId], references: [id])
+  reversedBy     LedgerTransaction?  @relation("TxReversal")
+  createdById    String?
+  createdAt      DateTime            @default(now())
+  entries        LedgerEntry[]
+
+  @@index([referenceType, referenceId])
+  @@index([createdAt])
+  @@map("ledger_transactions")
+}
+
+model LedgerEntry {
+  id            String            @id @default(cuid())
+  transactionId String
+  walletId      String?
+  accountCode   String            // CUSTOMER_WALLET | CASH_CLEARING | CHEQUE_CLEARING | SALES_REVENUE | COMMISSION_EXPENSE
+  direction     String            // DEBIT | CREDIT
+  amount        Decimal           @db.Decimal(18, 0)
+  createdAt     DateTime          @default(now())
+  transaction   LedgerTransaction @relation(fields: [transactionId], references: [id])
+  wallet        Wallet?           @relation(fields: [walletId], references: [id])
+
+  @@index([walletId, createdAt])
+  @@index([transactionId])
+  @@map("ledger_entries")
 }
