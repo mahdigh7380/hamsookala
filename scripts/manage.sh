@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Hamsookala Automated Server Management Panel
+# Hamsookala Automated Server Management Panel (Finglish)
 APP_DIR="${APP_DIR:-/opt/hamsookala}"
 ENV_FILE="${APP_DIR}/.env"
 
 ensure_env() {
   if [[ ! -f "${ENV_FILE}" ]]; then
-    echo "فایل .env در ${ENV_FILE} یافت نشد. در حال ساخت از .env.example..."
+    echo "File .env dar ${ENV_FILE} peyda nashod. Dar hal sakht az .env.example..."
     cp "${APP_DIR}/.env.example" "${ENV_FILE}"
   fi
 }
@@ -29,13 +29,13 @@ deploy_update() {
   docker compose up -d --build
   docker compose exec -w /app/apps/api api npx prisma db push
   docker compose exec -w /app/apps/api api node dist/prisma/seed.js
-  echo "به‌روزرسانی و استقرار با موفقیت انجام شد."
+  echo "Berooz-resani va deploy ba movafaghiat anjam shod."
 }
 
 change_domain() {
-  read -rp "دامنه جدید (مثلاً shop.example.com): " DOMAIN
+  read -rp "Domain jadid (masalan shop.example.com): " DOMAIN
   if [[ -z "${DOMAIN}" ]]; then
-    echo "دامنه نمی‌تواند خالی باشد."
+    echo "Domain nemitavanad khali bashad."
     return
   fi
   update_env_key "CORS_ORIGIN" "https://${DOMAIN}"
@@ -66,61 +66,61 @@ EOF
   nginx -t && systemctl reload nginx
   certbot --nginx -d "${DOMAIN}"
   cd "${APP_DIR}" && docker compose up -d api
-  echo "دامنه ${DOMAIN} با موفقیت تنظیم و SSL فعال شد."
+  echo "Domain ${DOMAIN} ba movafaghiat tanzim va SSL faal shod."
 }
 
 change_admin_phone() {
-  read -rp "شماره موبایل جدید مدیر ارشد (09xxxxxxxxx): " NEW_PHONE
+  read -rp "Shomare mobile jadid Super Admin (09xxxxxxxxx): " NEW_PHONE
   if [[ ! "${NEW_PHONE}" =~ ^09[0-9]{9}$ ]]; then
-    echo "فرمت شماره موبایل نامعتبر است."
+    echo "Format shomare mobile namotabar ast."
     return
   fi
   cd "${APP_DIR}"
   docker compose exec postgres psql -U "${POSTGRES_USER:-hamsookala}" -d "${POSTGRES_DB:-hamsookala}" -c \
     "UPDATE users SET phone = '${NEW_PHONE}', status = 'APPROVED', \"isPhoneVerified\" = true WHERE \"roleId\" = (SELECT id FROM roles WHERE code = 'SUPER_ADMIN');"
-  echo "شماره مدیر ارشد به ${NEW_PHONE} تغییر یافت."
+  echo "Shomare Super Admin be ${NEW_PHONE} taghir yaft."
 }
 
 configure_sms() {
-  echo "انتخاب سرویس پیامک:"
-  echo "1) حالت تست (dev - نمایش کد در پاسخ API)"
-  echo "2) کاوه‌نگار (kavenegar)"
-  echo "3) ملی‌پیامک (melipayamak)"
+  echo "Entekhab service payamak:"
+  echo "1) Halat test (dev - namayesh code dar pasokh API)"
+  echo "2) Kavenegar"
+  echo "3) Melipayamak"
   echo "4) sms.ir"
-  read -rp "شماره گزینه: " CHOICE
+  read -rp "Shomare gozine: " CHOICE
   case "${CHOICE}" in
     1)
       update_env_key "SMS_PROVIDER" "dev"
       update_env_key "OTP_DEV_ECHO" "true"
       ;;
     2)
-      read -rp "API Key کاوه‌نگار: " KEY
-      read -rp "نام الگوی Verify (Template): " TPL
+      read -rp "API Key Kavenegar: " KEY
+      read -rp "Name Template Verify: " TPL
       update_env_key "SMS_PROVIDER" "kavenegar"
       update_env_key "SMS_API_KEY" "${KEY}"
       update_env_key "SMS_TEMPLATE" "${TPL}"
       update_env_key "OTP_DEV_ECHO" "false"
       ;;
     3)
-      read -rp "API Key ملی‌پیامک: " KEY
-      read -rp "شماره خط ارسال‌کننده: " SENDER
+      read -rp "API Key Melipayamak: " KEY
+      read -rp "Shomare khat ersal konande: " SENDER
       update_env_key "SMS_PROVIDER" "melipayamak"
       update_env_key "SMS_API_KEY" "${KEY}"
       update_env_key "SMS_SENDER" "${SENDER}"
       update_env_key "OTP_DEV_ECHO" "false"
       ;;
     4)
-      read -rp "API Key سرویس sms.ir: " KEY
+      read -rp "API Key sms.ir: " KEY
       read -rp "Template ID: " TPL
       update_env_key "SMS_PROVIDER" "smsir"
       update_env_key "SMS_API_KEY" "${KEY}"
       update_env_key "SMS_TEMPLATE" "${TPL}"
       update_env_key "OTP_DEV_ECHO" "false"
       ;;
-    *) echo "گزینه نامعتبر."; return ;;
+    *) echo "Gozine namotabar."; return ;;
   esac
   cd "${APP_DIR}" && docker compose up -d api
-  echo "تنظیمات پیامک ذخیره و سرویس API ری‌استارت شد."
+  echo "Tanzimat payamak zakhire va service API restart shod."
 }
 
 run_backup() {
@@ -131,16 +131,16 @@ run_backup() {
 
 while true; do
   echo ""
-  echo "======================================"
-  echo "  پنل مدیریت سرور همسوکالا (Hamsookala)"
-  echo "======================================"
-  echo "1) به‌روزرسانی و دیپلوی خودکار (git pull + build + migrate + seed)"
-  echo "2) تغییر دامنه و دریافت SSL خودکار"
-  echo "3) تغییر شماره موبایل مدیر ارشد (Super Admin)"
-  echo "4) تنظیمات اتصال به سامانه پیامکی (OTP)"
-  echo "5) گرفتن بکاپ رمزنگاری‌شده همین الان"
-  echo "0) خروج"
-  read -rp "انتخاب شما: " OPT
+  echo "========================================="
+  echo "  Panel Modiriat Server Hamsookala"
+  echo "========================================="
+  echo "1) Update va deploy khodkar (git pull + build + db push + seed)"
+  echo "2) Taghir domain va daryaft SSL khodkar"
+  echo "3) Taghir shomare mobile Super Admin"
+  echo "4) Tanzimat samane payamaki (OTP)"
+  echo "5) Gereftan backup ramznegari shode hamin alan"
+  echo "0) Khorooj"
+  read -rp "Entekhab shoma: " OPT
   case "${OPT}" in
     1) deploy_update ;;
     2) change_domain ;;
@@ -148,6 +148,6 @@ while true; do
     4) configure_sms ;;
     5) run_backup ;;
     0) exit 0 ;;
-    *) echo "گزینه نامعتبر." ;;
+    *) echo "Gozine namotabar." ;;
   esac
 done
