@@ -16,6 +16,9 @@ import { PricingModule } from './modules/pricing/pricing.module';
 import { ExchangeRateModule } from './modules/exchange-rate/exchange-rate.module';
 import { ProductsModule } from './modules/products/products.module';
 import { CatalogImportModule } from './modules/catalog-import/catalog-import.module';
+import { UsersModule } from './modules/users/users.module';
+import { ReferralModule } from './modules/referral/referral.module';
+import { CommissionModule } from './modules/commission/commission.module';
 
 @Module({
   imports: [
@@ -38,6 +41,9 @@ import { CatalogImportModule } from './modules/catalog-import/catalog-import.mod
     ExchangeRateModule,
     ProductsModule,
     CatalogImportModule,
+    UsersModule,
+    ReferralModule,
+    CommissionModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

@@ -86,6 +86,9 @@ model User {
   priceLevelLogs   UserPriceLevelHistory[] @relation("TargetUserPriceHistory")
   changedLevels    UserPriceLevelHistory[] @relation("AdminUserPriceHistory")
   auditLogs        AuditLog[]
+  referralChanges  ReferralHistory[]       @relation("ReferralTargetUser")
+  referralActions  ReferralHistory[]       @relation("ReferralAdminUser")
+  commissions      Commission[]            @relation("CommissionBeneficiary")
 
   @@index([status])
   @@index([referrerId])
@@ -286,4 +289,43 @@ model CatalogImportBatch {
   committedAt   DateTime?
 
   @@map("catalog_import_batches")
+}
+
+// =====================================
+// Phase 3: Referral Network & Commission
+// =====================================
+
+model ReferralHistory {
+  id            String   @id @default(cuid())
+  userId        String
+  oldReferrerId String?
+  newReferrerId String?
+  changedById   String
+  reason        String?
+  createdAt     DateTime @default(now())
+  user          User     @relation("ReferralTargetUser", fields: [userId], references: [id], onDelete: Cascade)
+  changedBy     User     @relation("ReferralAdminUser", fields: [changedById], references: [id])
+
+  @@index([userId, createdAt])
+  @@map("referral_history")
+}
+
+model Commission {
+  id            String   @id @default(cuid())
+  invoiceId     String
+  sourceUserId  String
+  beneficiaryId String
+  level         Int      // 1 (5%) or 2 (3%)
+  type          String   // EARNED | REVERSAL
+  baseAmount    Decimal  @db.Decimal(18, 0)
+  rate          Decimal  @db.Decimal(5, 4)
+  amount        Decimal  @db.Decimal(18, 0)
+  status        String   @default("CREDITED")
+  createdAt     DateTime @default(now())
+  beneficiary   User     @relation("CommissionBeneficiary", fields: [beneficiaryId], references: [id])
+
+  @@unique([invoiceId, beneficiaryId, level, type])
+  @@index([beneficiaryId, createdAt])
+  @@index([invoiceId])
+  @@map("commissions")
 }
