@@ -77,6 +77,55 @@ async function main() {
     });
   }
 
+  const ROLE_PERMISSION_MAP: Record<string, string[]> = {
+    [RoleCode.ADMIN]: [
+      'users.read',
+      'users.approve',
+      'users.price_level.update',
+      'products.read',
+      'products.write',
+      'products.aed.view',
+      'catalog.import',
+      'exchange_rate.manage',
+      'orders.manage',
+      'payments.verify',
+      'cheques.verify',
+      'wallet.adjust',
+      'wallet.credit_limit.update',
+      'referral.manage',
+      'ledger.read',
+      'audit.read',
+      'settings.manage',
+    ],
+    [RoleCode.ACCOUNTANT]: [
+      'users.read',
+      'payments.verify',
+      'cheques.verify',
+      'wallet.adjust',
+      'wallet.credit_limit.update',
+      'ledger.read',
+      'orders.manage',
+    ],
+    [RoleCode.WAREHOUSE_OPERATOR]: ['products.read', 'orders.manage'],
+    [RoleCode.SALES_MANAGER]: ['users.read', 'products.read', 'orders.manage'],
+    [RoleCode.CUSTOMER]: ['products.read'],
+  };
+
+  const permByCode = new Map(allPerms.map((p) => [p.code, p.id]));
+  for (const [roleCode, codes] of Object.entries(ROLE_PERMISSION_MAP)) {
+    const role = await prisma.role.findUnique({ where: { code: roleCode } });
+    if (!role) continue;
+    for (const code of codes) {
+      const permId = permByCode.get(code);
+      if (!permId) continue;
+      await prisma.rolePermission.upsert({
+        where: { roleId_permissionId: { roleId: role.id, permissionId: permId } },
+        update: {},
+        create: { roleId: role.id, permissionId: permId },
+      });
+    }
+  }
+
   for (const setting of INITIAL_SETTINGS) {
     await prisma.systemSetting.upsert({
       where: { key: setting.key },

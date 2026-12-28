@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Patch } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { UsersService } from './users.service';
 import {
@@ -27,6 +27,14 @@ export class UsersController {
     @Body() dto: CompleteProfileDto,
   ) {
     return this.service.completeProfile(user.id, dto);
+  }
+
+  @Get('admin')
+  @Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN, RoleCode.ACCOUNTANT, RoleCode.SALES_MANAGER)
+  @RequirePermissions('users.read')
+  @ApiOperation({ summary: 'لیست تمام کاربران و مشتریان برای پنل مدیریت' })
+  listAll() {
+    return this.service.listAll();
   }
 
   @Patch('admin/:id/status')

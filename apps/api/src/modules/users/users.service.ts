@@ -11,6 +11,22 @@ import { CompleteProfileDto } from './dto/user.dto';
 export class UsersService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listAll() {
+    return this.prisma.user.findMany({
+      select: {
+        id: true,
+        phone: true,
+        fullName: true,
+        shopName: true,
+        status: true,
+        priceLevel: true,
+        role: { select: { code: true, nameFa: true } },
+        createdAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   async completeProfile(userId: string, dto: CompleteProfileDto) {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });
     if (!user) throw new NotFoundException('کاربر یافت نشد');
