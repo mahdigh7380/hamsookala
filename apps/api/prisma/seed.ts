@@ -46,6 +46,8 @@ const INITIAL_SETTINGS = [
   { key: 'exchange_rate.auto_update_enabled', value: true, group: 'exchange_rate', description: 'فعال‌سازی به‌روزرسانی خودکار نرخ درهم از TGJU' },
   { key: 'exchange_rate.schedule_hours', value: [9, 13, 17], group: 'exchange_rate', description: 'ساعت‌های به‌روزرسانی خودکار نرخ درهم' },
   { key: 'exchange_rate.fallback_rate_toman', value: null, group: 'exchange_rate', description: 'نرخ جایگزین در صورت قطعی TGJU' },
+  { key: 'branding.logo_url', value: '', group: 'branding', description: 'آدرس لوگو اختصاصی سایت' },
+  { key: 'branding.site_title', value: 'همسوکالا', group: 'branding', description: 'نام نمایشی سایت' },
 ];
 
 async function main() {
@@ -86,7 +88,33 @@ async function main() {
     });
   }
 
-  console.log('Seed completed: roles, permissions, and default settings initialized.');
+  const TEST_USERS = [
+    { phone: '09100000001', fullName: 'مدیر ارشد تست', roleCode: RoleCode.SUPER_ADMIN, status: 'APPROVED' as const },
+    { phone: '09100000002', fullName: 'مدیر سیستم تست', roleCode: RoleCode.ADMIN, status: 'APPROVED' as const },
+    { phone: '09100000003', fullName: 'حسابدار تست', roleCode: RoleCode.ACCOUNTANT, status: 'APPROVED' as const },
+    { phone: '09100000004', fullName: 'مسئول انبار تست', roleCode: RoleCode.WAREHOUSE_OPERATOR, status: 'APPROVED' as const },
+    { phone: '09100000005', fullName: 'مدیر فروش تست', roleCode: RoleCode.SALES_MANAGER, status: 'APPROVED' as const },
+    { phone: '09100000006', fullName: 'مشتری همکار تست', roleCode: RoleCode.CUSTOMER, status: 'APPROVED' as const },
+  ];
+
+  for (const u of TEST_USERS) {
+    const role = await prisma.role.findUnique({ where: { code: u.roleCode } });
+    if (role) {
+      await prisma.user.upsert({
+        where: { phone: u.phone },
+        update: {},
+        create: {
+          phone: u.phone,
+          fullName: u.fullName,
+          roleId: role.id,
+          status: u.status,
+          isPhoneVerified: true,
+        },
+      });
+    }
+  }
+
+  console.log('Seed completed: roles, permissions, default settings, and test users initialized.');
 }
 
 main()
