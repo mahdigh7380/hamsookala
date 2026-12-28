@@ -19,9 +19,14 @@ export class ProductsService {
     private readonly exchangeRate: ExchangeRateService,
   ) {}
 
-  async listForCustomer(user: AuthenticatedUser, search?: string, categoryId?: string) {
+  async listForCustomer(
+    user: AuthenticatedUser | undefined,
+    search?: string,
+    categoryId?: string,
+  ) {
     const canSeePrices =
-      user.role !== RoleCode.CUSTOMER || user.status === 'APPROVED';
+      Boolean(user) &&
+      (user!.role !== RoleCode.CUSTOMER || user!.status === 'APPROVED');
 
     const where: any = {
       deletedAt: null,

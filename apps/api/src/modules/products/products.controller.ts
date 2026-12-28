@@ -14,6 +14,7 @@ import { CreateProductDto, UpdateProductDto } from './dto/product.dto';
 import {
   AuthenticatedUser,
   CurrentUser,
+  Public,
   RequirePermissions,
   Roles,
 } from '../../common/decorators/auth.decorators';
