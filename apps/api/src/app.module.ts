@@ -1,0 +1,55 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { PrismaModule } from './common/prisma/prisma.module';
+import { RedisModule } from './common/redis/redis.module';
+import {
+  JwtAuthGuard,
+  PermissionsGuard,
+  RolesGuard,
+} from './common/guards/auth.guards';
+import { HealthModule } from './modules/health/health.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { RbacModule } from './modules/rbac/rbac.module';
+import { PricingModule } from './modules/pricing/pricing.module';
+import { ExchangeRateModule } from './modules/exchange-rate/exchange-rate.module';
+import { ProductsModule } from './modules/products/products.module';
+import { CatalogImportModule } from './modules/catalog-import/catalog-import.module';
+import { UsersModule } from './modules/users/users.module';
+import { ReferralModule } from './modules/referral/referral.module';
+import { CommissionModule } from './modules/commission/commission.module';
+
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: ['.env', '../../.env'],
+    }),
+    ThrottlerModule.forRoot([
+      {
+        ttl: 60_000,
+        limit: 100,
+      },
+    ]),
+    PrismaModule,
+    RedisModule,
+    HealthModule,
+    AuthModule,
+    RbacModule,
+    PricingModule,
+    ExchangeRateModule,
+    ProductsModule,
+    CatalogImportModule,
+    UsersModule,
+    ReferralModule,
+    CommissionModule,
+  ],
+  providers: [
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: JwtAuthGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+    { provide: APP_GUARD, useClass: PermissionsGuard },
+  ],
+})
+export class AppModule {}

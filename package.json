@@ -1,0 +1,22 @@
+{
+  "name": "hamsookala",
+  "version": "0.1.0",
+  "private": true,
+  "description": "همسوکالا - سامانه جامع فروش عمده لوازم جانبی موبایل مجموعه لیام",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@hamsookala/shared && npm run build --workspace=@hamsookala/api && npm run build --workspace=@hamsookala/web",
+    "test": "npm run test --workspace=@hamsookala/api",
+    "dev:api": "npm run start:dev --workspace=@hamsookala/api",
+    "dev:web": "npm run dev --workspace=@hamsookala/web",
+    "prisma:generate": "npm run prisma:generate --workspace=@hamsookala/api",
+    "prisma:migrate": "npm run prisma:migrate --workspace=@hamsookala/api",
+    "prisma:seed": "npm run prisma:seed --workspace=@hamsookala/api"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
