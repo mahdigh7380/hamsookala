@@ -3,40 +3,198 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 
-const KPI_CARDS = [
-  { label: 'فروش روزانه', value: '۰ تومان' },
-  { label: 'فروش ماهانه', value: '۰ تومان' },
-  { label: 'سفارش‌های در انتظار بررسی', value: '۰' },
-  { label: 'چک‌های در انتظار تأیید', value: '۰' },
-  { label: 'مجموع اعتبار منفی', value: '۰ تومان' },
-  { label: 'کالاهای ناموجود', value: '۰' },
-];
-
-const NAV_ITEMS = [
-  { label: 'نمای کلی داشبورد', active: true },
-  { label: 'مدیریت کاربران و سطوح قیمت', active: false },
-  { label: 'محصولات و آپلود Excel', active: false },
-  { label: 'نرخ درهم (TGJU)', active: false },
-  { label: 'سفارش‌ها و فاکتورها', active: false },
-  { label: 'چک‌ها و پرداخت‌ها', active: false },
-  { label: 'کیف پول و دفتر کل', active: false },
-  { label: 'شبکه فروش و پورسانت', active: false },
-];
+type AdminTab = 'overview' | 'exchange' | 'rbac';
 
 export default function AdminDashboardPage() {
-  const [apiStatus, setApiStatus] = useState<'checking' | 'ok' | 'error'>('checking');
+  const [authorized, setAuthorized] = useState<'loading' | 'yes' | 'no'>('loading');
+  const [tab, setTab] = useState<AdminTab>('overview');
+  const [phone, setPhone] = useState('');
+  const [code, setCode] = useState('');
+  const [step, setStep] = useState<'phone' | 'otp'>('phone');
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [currentRate, setCurrentRate] = useState<string | null>(null);
+  const [manualRate, setManualRate] = useState('');
+  const [roles, setRoles] = useState<any[]>([]);
+
+  async function checkSession() {
+    const token =
+      typeof window !== 'undefined'
+        ? localStorage.getItem('hamsookala_access_token')
+        : null;
+    if (!token) {
+      setAuthorized('no');
+      return;
+    }
+    try {
+      const res = await fetch('/api/v1/auth/me', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) {
+        setAuthorized('no');
+        return;
+      }
+      const user = await res.json();
+      if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') {
+        setAuthorized('yes');
+        loadAdminData(token);
+      } else {
+        setErr('حساب کاربری شما دسترسی مدیریت ندارد.');
+        setAuthorized('no');
+      }
+    } catch {
+      setAuthorized('no');
+    }
+  }
+
+  async function loadAdminData(token: string) {
+    try {
+      const [rateRes, rbacRes] = await Promise.all([
+        fetch('/api/v1/admin/exchange-rate/current', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        fetch('/api/v1/admin/rbac/roles', {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]);
+      if (rateRes.ok) {
+        const d = await rateRes.json();
+        setCurrentRate(d.rate);
+      }
+      if (rbacRes.ok) {
+        setRoles(await rbacRes.json());
+      }
+    } catch {
+      // ignore transient errors
+    }
+  }
 
   useEffect(() => {
-    fetch('/api/v1/health')
-      .then((res) => (res.ok ? setApiStatus('ok') : setApiStatus('error')))
-      .catch(() => setApiStatus('error'));
+    checkSession();
   }, []);
+
+  async function requestOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    const res = await fetch('/api/v1/auth/otp/request', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone }),
+    });
+    const data = await res.json();
+    if (!res.ok) return setErr(data.message || 'خطا در ارسال کد');
+    setStep('otp');
+    setMsg(data.devCode ? `کد تأیید: ${data.devCode}` : 'کد تأیید ارسال شد.');
+  }
+
+  async function verifyOtp(e: React.FormEvent) {
+    e.preventDefault();
+    setErr('');
+    const res = await fetch('/api/v1/auth/otp/verify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ phone, code }),
+    });
+    const data = await res.json();
+    if (!res.ok) return setErr(data.message || 'کد نامعتبر است');
+    if (data.user.role !== 'SUPER_ADMIN' && data.user.role !== 'ADMIN') {
+      return setErr('این شماره موبایل دسترسی مدیریت ندارد.');
+    }
+    localStorage.setItem('hamsookala_access_token', data.accessToken);
+    localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
+    localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
+    setAuthorized('yes');
+    loadAdminData(data.accessToken);
+  }
+
+  async function saveManualRate(e: React.FormEvent) {
+    e.preventDefault();
+    setErr('');
+    setMsg('');
+    const token = localStorage.getItem('hamsookala_access_token') || '';
+    const res = await fetch('/api/v1/admin/exchange-rate/manual', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({ rate: manualRate }),
+    });
+    const data = await res.json();
+    if (!res.ok) return setErr(data.message || 'خطا در ثبت نرخ');
+    setCurrentRate(data.rate);
+    setManualRate('');
+    setMsg('نرخ درهم با موفقیت ثبت شد.');
+  }
+
+  function logout() {
+    localStorage.removeItem('hamsookala_access_token');
+    localStorage.removeItem('hamsookala_refresh_token');
+    localStorage.removeItem('hamsookala_user');
+    setAuthorized('no');
+  }
+
+  if (authorized === 'loading') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm text-slate-600">
+        در حال بررسی دسترسی مدیریت...
+      </div>
+    );
+  }
+
+  if (authorized === 'no') {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-slate-900 px-6">
+        <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow-xl">
+          <h1 className="text-xl font-bold text-slate-900">ورود مدیر سیستم</h1>
+          <p className="mt-1 text-sm text-slate-500">
+            این بخش صرفاً برای مدیران مجاز همسوکالا قابل دسترسی است.
+          </p>
+          {err && <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{err}</div>}
+          {msg && <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</div>}
+
+          {step === 'phone' ? (
+            <form onSubmit={requestOtp} className="mt-6 space-y-4">
+              <input
+                type="tel"
+                dir="ltr"
+                placeholder="09123456789"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-left text-sm focus:border-blue-600 focus:outline-none"
+                required
+              />
+              <button className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
+                دریافت کد تأیید مدیر
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={verifyOtp} className="mt-6 space-y-4">
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="123456"
+                value={code}
+                onChange={(e) => setCode(e.target.value)}
+                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-lg tracking-widest focus:border-blue-600 focus:outline-none"
+                required
+              />
+              <button className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+                تأیید و ورود به پنل
+              </button>
+            </form>
+          )}
+        </div>
+      </main>
+    );
+  }
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <aside className="hidden w-64 shrink-0 border-l border-slate-200 bg-white p-5 lg:block">
+      <aside className="w-64 shrink-0 border-l border-slate-200 bg-white p-5">
         <div className="mb-6 flex items-center gap-2">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-600 font-bold text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 font-bold text-white">
             ه
           </div>
           <div>
@@ -45,71 +203,89 @@ export default function AdminDashboardPage() {
           </div>
         </div>
         <nav className="space-y-1">
-          {NAV_ITEMS.map((item) => (
-            <div
-              key={item.label}
-              className={`rounded-xl px-3 py-2.5 text-sm font-medium ${
-                item.active
+          {[
+            { id: 'overview', label: 'نمای کلی داشبورد' },
+            { id: 'exchange', label: 'مدیریت نرخ درهم' },
+            { id: 'rbac', label: 'نقش‌ها و دسترسی‌ها' },
+          ].map((item) => (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id as AdminTab)}
+              className={`w-full rounded-xl px-3 py-2.5 text-right text-sm font-medium transition ${
+                tab === item.id
                   ? 'bg-blue-50 text-blue-700'
                   : 'text-slate-600 hover:bg-slate-50'
               }`}
             >
               {item.label}
-            </div>
+            </button>
           ))}
         </nav>
+        <div className="mt-8 border-t border-slate-200 pt-4 space-y-2">
+          <Link href="/" className="block rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
+            مشاهده سایت
+          </Link>
+          <button
+            onClick={logout}
+            className="w-full rounded-xl px-3 py-2 text-right text-sm text-red-600 hover:bg-red-50"
+          >
+            خروج از حساب مدیریت
+          </button>
+        </div>
       </aside>
 
-      <main className="flex-1 px-6 py-8">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900">داشبورد مدیریت</h1>
-            <p className="mt-1 text-sm text-slate-500">
-              گزارش یکپارچه فروش، مشتریان، محصولات، کیف پول و شبکه همسوکالا
-            </p>
-          </div>
-          <div className="flex items-center gap-3">
-            <span
-              className={`rounded-full px-3 py-1 text-xs font-semibold ${
-                apiStatus === 'ok'
-                  ? 'bg-emerald-50 text-emerald-700'
-                  : apiStatus === 'error'
-                  ? 'bg-red-50 text-red-700'
-                  : 'bg-slate-100 text-slate-600'
-              }`}
-            >
-              {apiStatus === 'ok'
-                ? 'API متصل و فعال'
-                : apiStatus === 'error'
-                ? 'خطا در اتصال به API'
-                : 'در حال بررسی API...'}
-            </span>
-            <Link
-              href="/api/docs"
-              className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              مستندات API
-            </Link>
-            <Link
-              href="/"
-              className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
-            >
-              صفحه اصلی
-            </Link>
-          </div>
-        </div>
+      <main className="flex-1 p-8">
+        {err && <div className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{err}</div>}
+        {msg && <div className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-700">{msg}</div>}
 
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {KPI_CARDS.map((card) => (
-            <div
-              key={card.label}
-              className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
-            >
-              <p className="text-sm text-slate-500">{card.label}</p>
-              <p className="mt-2 text-2xl font-bold text-slate-900">{card.value}</p>
-            </div>
-          ))}
-        </section>
+        {tab === 'overview' && (
+          <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { label: 'آخرین نرخ درهم', value: currentRate ? `${currentRate} تومان` : 'ثبت نشده' },
+              { label: 'تعداد نقش‌های فعال', value: String(roles.length) },
+              { label: 'وضعیت سرویس API', value: 'متصل و فعال' },
+            ].map((card) => (
+              <div key={card.label} className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <p className="text-sm text-slate-500">{card.label}</p>
+                <p className="mt-2 text-2xl font-bold text-slate-900">{card.value}</p>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {tab === 'exchange' && (
+          <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+            <h2 className="text-lg font-bold text-slate-900">تنظیم نرخ درهم (تومان)</h2>
+            <p className="mt-1 text-sm text-slate-500">
+              نرخ فعلی: <strong className="text-slate-900">{currentRate ?? 'ثبت نشده'}</strong>
+            </p>
+            <form onSubmit={saveManualRate} className="mt-5 flex gap-3">
+              <input
+                type="text"
+                dir="ltr"
+                placeholder="مثلاً 78500"
+                value={manualRate}
+                onChange={(e) => setManualRate(e.target.value)}
+                className="flex-1 rounded-xl border border-slate-300 px-4 py-2 text-left text-sm focus:border-blue-600 focus:outline-none"
+                required
+              />
+              <button className="rounded-xl bg-blue-600 px-5 py-2 text-sm font-semibold text-white hover:bg-blue-700">
+                ثبت دستی
+              </button>
+            </form>
+          </section>
+        )}
+
+        {tab === 'rbac' && (
+          <section className="grid gap-4 sm:grid-cols-2">
+            {roles.map((r) => (
+              <div key={r.id} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+                <div className="font-bold text-slate-900">{r.nameFa}</div>
+                <div className="mt-1 text-xs text-slate-500">{r.code}</div>
+              </div>
+            ))}
+          </section>
+        )}
       </main>
     </div>
   );
