@@ -1,0 +1,11 @@
+{
+  "name": "همسوکالا - پخش عمده لوازم جانبی لیام",
+  "short_name": "همسوکالا",
+  "description": "سامانه جامع فروش عمده لوازم جانبی موبایل مجموعه لیام",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f8fafc",
+  "theme_color": "#1d4ed8",
+  "lang": "fa",
+  "dir": "rtl"
+}

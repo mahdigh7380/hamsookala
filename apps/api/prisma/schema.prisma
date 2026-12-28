@@ -1,0 +1,289 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  BLOCKED
+}
+
+enum PriceLevel {
+  LEVEL_1
+  LEVEL_2
+  LEVEL_3
+}
+
+model Role {
+  id              String           @id @default(cuid())
+  code            String           @unique
+  nameFa          String
+  description     String?
+  isSystem        Boolean          @default(true)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  users           User[]
+  rolePermissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id              String           @id @default(cuid())
+  code            String           @unique
+  module          String
+  nameFa          String
+  description     String?
+  isSensitive     Boolean          @default(false)
+  createdAt       DateTime         @default(now())
+  rolePermissions RolePermission[]
+
+  @@map("permissions")
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  assignedAt   DateTime   @default(now())
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model User {
+  id               String                  @id @default(cuid())
+  phone            String                  @unique
+  fullName         String?
+  shopName         String?
+  province         String?
+  city             String?
+  address          String?
+  postalCode       String?
+  guildInfo        String?
+  telegramUserId   String?                 @unique
+  telegramUsername String?
+  status           UserStatus              @default(PENDING)
+  priceLevel       PriceLevel              @default(LEVEL_3)
+  roleId           String
+  role             Role                    @relation(fields: [roleId], references: [id])
+  referrerId       String?
+  referrer         User?                   @relation("UserReferrals", fields: [referrerId], references: [id], onDelete: SetNull)
+  referrals        User[]                  @relation("UserReferrals")
+  isPhoneVerified  Boolean                 @default(false)
+  approvedAt       DateTime?
+  approvedById     String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
+  refreshTokens    RefreshToken[]
+  priceLevelLogs   UserPriceLevelHistory[] @relation("TargetUserPriceHistory")
+  changedLevels    UserPriceLevelHistory[] @relation("AdminUserPriceHistory")
+  auditLogs        AuditLog[]
+
+  @@index([status])
+  @@index([referrerId])
+  @@map("users")
+}
+
+model UserPriceLevelHistory {
+  id          String     @id @default(cuid())
+  userId      String
+  oldLevel    PriceLevel
+  newLevel    PriceLevel
+  changedById String
+  reason      String?
+  createdAt   DateTime   @default(now())
+  user        User       @relation("TargetUserPriceHistory", fields: [userId], references: [id], onDelete: Cascade)
+  changedBy   User       @relation("AdminUserPriceHistory", fields: [changedById], references: [id])
+
+  @@index([userId])
+  @@map("user_price_level_history")
+}
+
+model OtpCode {
+  id         String    @id @default(cuid())
+  phone      String
+  codeHash   String
+  attempts   Int       @default(0)
+  maxAttempts Int      @default(5)
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([phone, expiresAt])
+  @@map("otp_codes")
+}
+
+model RefreshToken {
+  id         String    @id @default(cuid())
+  userId     String
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  userAgent  String?
+  ipAddress  String?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("refresh_tokens")
+}
+
+model SystemSetting {
+  id          String   @id @default(cuid())
+  key         String   @unique
+  value       Json
+  group       String
+  description String?
+  updatedAt   DateTime @updatedAt
+  updatedById String?
+
+  @@index([group])
+  @@map("system_settings")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  entityType String
+  entityId   String?
+  beforeData Json?
+  afterData  Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([entityType, entityId])
+  @@index([actorId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model OutboxEvent {
+  id          String    @id @default(cuid())
+  eventType   String
+  aggregateId String
+  payload     Json
+  status      String    @default("PENDING")
+  attempts    Int       @default(0)
+  lastError   String?
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([status, createdAt])
+  @@map("outbox_events")
+}
+
+// =====================================
+// Phase 2: Products, Pricing & Exchange
+// =====================================
+
+model Category {
+  id        String    @id @default(cuid())
+  name      String    @unique
+  slug      String    @unique
+  sortOrder Int       @default(0)
+  isActive  Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+  products  Product[]
+
+  @@map("categories")
+}
+
+model Product {
+  id              String                @id @default(cuid())
+  sku             String                @unique
+  name            String
+  description     String?
+  categoryId      String?
+  category        Category?             @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  aedBasePrice    Decimal               @db.Decimal(18, 6)
+  chequePriceToman Decimal?             @db.Decimal(18, 0)
+  cashPriceToman  Decimal?              @db.Decimal(18, 0)
+  stockQuantity   Int?
+  isActive        Boolean               @default(true)
+  isAvailable     Boolean               @default(true)
+  deletedAt       DateTime?
+  createdAt       DateTime              @default(now())
+  updatedAt       DateTime              @updatedAt
+  images          ProductImage[]
+  priceHistory    ProductPriceHistory[]
+
+  @@index([isActive, isAvailable, deletedAt])
+  @@index([categoryId])
+  @@map("products")
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model ProductPriceHistory {
+  id              String   @id @default(cuid())
+  productId       String
+  oldAedPrice     Decimal? @db.Decimal(18, 6)
+  newAedPrice     Decimal  @db.Decimal(18, 6)
+  oldChequePrice  Decimal? @db.Decimal(18, 0)
+  newChequePrice  Decimal? @db.Decimal(18, 0)
+  oldCashPrice    Decimal? @db.Decimal(18, 0)
+  newCashPrice    Decimal? @db.Decimal(18, 0)
+  exchangeRate    Decimal? @db.Decimal(18, 4)
+  source          String   // MANUAL | EXCEL_IMPORT | EXCHANGE_RATE_SYNC
+  changedById     String?
+  createdAt       DateTime @default(now())
+  product         Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId, createdAt])
+  @@map("product_price_history")
+}
+
+model ExchangeRate {
+  id          String   @id @default(cuid())
+  pair        String   @default("AED_TOMAN")
+  rate        Decimal  @db.Decimal(18, 4)
+  source      String   // TGJU | MANUAL | FALLBACK
+  status      String   // SUCCESS | FAILED
+  errorMsg    String?
+  fetchedById String?
+  createdAt   DateTime @default(now())
+
+  @@index([pair, status, createdAt])
+  @@map("exchange_rates")
+}
+
+model CatalogImportBatch {
+  id            String   @id @default(cuid())
+  fileName      String
+  mode          String   // PARTIAL | FULL_LIST
+  status        String   // PREVIEW | COMMITTED | FAILED
+  totalRows     Int      @default(0)
+  addedCount    Int      @default(0)
+  updatedCount  Int      @default(0)
+  disabledCount Int      @default(0)
+  errorCount    Int      @default(0)
+  errors        Json?
+  previewData   Json?
+  uploadedById  String?
+  createdAt     DateTime @default(now())
+  committedAt   DateTime?
+
+  @@map("catalog_import_batches")
+}

@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Builds
+dist/
+build/
+.next/
+out/
+
+# Environment
+.env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+npm-debug.log*
+
+# Storage & Backups (sensitive)
+storage/
+backups/
+uploads/
+
+# IDE & OS
+.DS_Store
+.vscode/
+.idea/
+coverage/
