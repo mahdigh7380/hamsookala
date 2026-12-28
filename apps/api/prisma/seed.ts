@@ -114,7 +114,34 @@ async function main() {
     }
   }
 
-  console.log('Seed completed: roles, permissions, default settings, and test users initialized.');
+  const hasRate = await prisma.exchangeRate.findFirst({ where: { pair: 'AED_TOMAN', status: 'SUCCESS' } });
+  if (!hasRate) {
+    await prisma.exchangeRate.create({
+      data: { pair: 'AED_TOMAN', rate: '78129.0000', source: 'MANUAL', status: 'SUCCESS' },
+    });
+  }
+
+  const cableCat = await prisma.category.upsert({
+    where: { name: 'کابل' },
+    update: {},
+    create: { name: 'کابل', slug: 'cable', sortOrder: 1 },
+  });
+
+  const SAMPLE_PRODUCTS = [
+    { sku: '1446', name: 'کابل S23 ORG', aedBasePrice: '5.529301', description: 'طول ۱.۸ متر، اتصال USB-C به USB-C، اورجینال سامسونگ' },
+    { sku: '1419', name: 'کابل اصلی آیفون 17', aedBasePrice: '24.480151', description: 'برند Apple، ۶۰ وات، طول ۱ متر، کنفی' },
+    { sku: '1365', name: 'کابل تایپ سی XF622', aedBasePrice: '3.147319', description: 'کابل ژله‌ای، فست و دیتا، تمام مس' },
+  ];
+
+  for (const prod of SAMPLE_PRODUCTS) {
+    await prisma.product.upsert({
+      where: { sku: prod.sku },
+      update: {},
+      create: { ...prod, categoryId: cableCat.id, isActive: true, isAvailable: true },
+    });
+  }
+
+  console.log('Seed completed: roles, permissions, default settings, test users, and sample products initialized.');
 }
 
 main()

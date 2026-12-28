@@ -56,7 +56,8 @@ export default function LoginPage() {
         localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
       }
       setStep('done');
-      setMessage(`ورود موفق! وضعیت حساب: ${data.user.status}`);
+      const displayName = data.user.fullName || data.user.phone;
+      setMessage(`خوش آمدید، ${displayName}! ورود شما با موفقیت انجام شد (وضعیت حساب: ${data.user.status}).`);
     } catch (err: any) {
       setError(err.message);
     } finally {
