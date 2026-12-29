@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import { notifyAuthChanged } from '@/lib/auth';
+import { normalizeDigits } from '@/lib/format';
 
 type AdminTab = 'overview' | 'exchange' | 'rbac';
 
@@ -104,6 +106,7 @@ export default function AdminDashboardPage() {
     localStorage.setItem('hamsookala_access_token', data.accessToken);
     localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
     localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
+    notifyAuthChanged();
     setAuthorized('yes');
     loadAdminData(data.accessToken);
   }
@@ -132,6 +135,7 @@ export default function AdminDashboardPage() {
     localStorage.removeItem('hamsookala_access_token');
     localStorage.removeItem('hamsookala_refresh_token');
     localStorage.removeItem('hamsookala_user');
+    notifyAuthChanged();
     setAuthorized('no');
   }
 
@@ -165,7 +169,7 @@ export default function AdminDashboardPage() {
                 pattern="09[0-9]{9}"
                 placeholder="09123456789"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                onChange={(e) => setPhone(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 11))}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-left text-sm focus:border-blue-600 focus:outline-none"
                 required
               />
@@ -180,7 +184,7 @@ export default function AdminDashboardPage() {
                 dir="ltr"
                 placeholder="123456"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => setCode(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 6))}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-lg tracking-widest focus:border-blue-600 focus:outline-none"
                 required
               />
@@ -203,7 +207,7 @@ export default function AdminDashboardPage() {
           </div>
           <div>
             <div className="text-sm font-bold text-slate-900">مدیریت همسوکالا</div>
-            <div className="text-xs text-slate-500">مجموعه لیام</div>
+            <div className="text-xs text-slate-500">همسوکالا</div>
           </div>
         </div>
         <nav className="space-y-1">
@@ -226,6 +230,8 @@ export default function AdminDashboardPage() {
           ))}
         </nav>
         <div className="mt-8 border-t border-slate-200 pt-4 space-y-2">
+          <Link href="/admin/catalog" className="block rounded-xl px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50">مدیریت کاتالوگ و Excel</Link>
+          <Link href="/admin/content" className="block rounded-xl px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50">ویرایش بنرها و متن سایت</Link>
           <Link href="/" className="block rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
             مشاهده سایت
           </Link>

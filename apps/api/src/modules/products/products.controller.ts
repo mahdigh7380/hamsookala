@@ -3,6 +3,7 @@ import {
   Controller,
   Delete,
   Get,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -11,6 +12,7 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ProductsService } from './products.service';
 import { CreateProductDto, UpdateProductDto } from './dto/product.dto';
+import { CatalogQueryDto } from './dto/catalog-query.dto';
 import {
   AuthenticatedUser,
   CurrentUser,
@@ -28,7 +30,7 @@ export class ProductsController {
 
   @Public()
   @Get()
-  @ApiOperation({ summary: 'لیست محصولات (مهمان بدون قیمت؛ مشتری تأییدشده با قیمت سطح خود)' })
+  @ApiOperation({ summary: 'لیست محصولات؛ قیمت فقط برای کاربر تاییدشده' })
   list(
     @CurrentUser() user: AuthenticatedUser | undefined,
     @Query('search') search?: string,
@@ -37,10 +39,34 @@ export class ProductsController {
     return this.service.listForCustomer(user, search, categoryId);
   }
 
+  @Public()
+  @Get('catalog')
+  @ApiOperation({ summary: 'کاتالوگ صفحه‌بندی‌شده با دسته‌بندی و فیلتر ویژگی‌ها' })
+  catalog(@CurrentUser() user: AuthenticatedUser | undefined, @Query() query: CatalogQueryDto) {
+    return this.service.listCatalog(user, query);
+  }
+
+  @Get('admin')
+  @Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN)
+  @RequirePermissions('products.read')
+  @ApiOperation({ summary: 'فهرست کامل محصولات برای مدیریت (شامل قیمت) فقط برای مدیر' })
+  adminList() {
+    return this.service.listAdmin();
+  }
+
+  @Public()
+  @Get(':identifier')
+  @ApiOperation({ summary: 'جزئیات محصول بر اساس slug، SKU یا ID' })
+  async detail(@Param('identifier') identifier: string, @CurrentUser() user: AuthenticatedUser | undefined) {
+    const product = await this.service.getProduct(identifier, user);
+    if (!product) throw new NotFoundException('محصول مورد نظر یافت نشد');
+    return product;
+  }
+
   @Post()
   @Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN)
   @RequirePermissions('products.write')
-  @ApiOperation({ summary: 'افزودن دستی محصول جدید' })
+  @ApiOperation({ summary: 'افزودن دستی محصول جدید با ویژگی‌ها و تصاویر' })
   create(@Body() dto: CreateProductDto, @CurrentUser() user: AuthenticatedUser) {
     return this.service.create(dto, user.id);
   }
@@ -48,7 +74,7 @@ export class ProductsController {
   @Patch(':id')
   @Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN)
   @RequirePermissions('products.write')
-  @ApiOperation({ summary: 'ویرایش محصول و ثبت تاریخچه تغییر قیمت' })
+  @ApiOperation({ summary: 'ویرایش محصول، ویژگی‌ها، تنوع و تصاویر' })
   update(
     @Param('id') id: string,
     @Body() dto: UpdateProductDto,
@@ -60,7 +86,7 @@ export class ProductsController {
   @Delete(':id')
   @Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN)
   @RequirePermissions('products.write')
-  @ApiOperation({ summary: 'حذف منطقی (غیرفعال‌سازی) محصول' })
+  @ApiOperation({ summary: 'حذف منطقی (غیرفعال‌سازی)' })
   remove(@Param('id') id: string) {
     return this.service.softDelete(id);
   }

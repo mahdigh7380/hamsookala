@@ -1,11 +1,14 @@
 {
-  "name": "همسوکالا - پخش عمده لوازم جانبی لیام",
+  "name": "همسوکالا - پخش عمده لوازم جانبی موبایل",
   "short_name": "همسوکالا",
-  "description": "سامانه جامع فروش عمده لوازم جانبی موبایل مجموعه لیام",
+  "description": "خرید و سفارش عمده گلس و لوازم جانبی موبایل با قیمت رقابتی و ارسال سراسری",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#f8fafc",
-  "theme_color": "#1d4ed8",
+  "background_color": "#f6f8fc",
+  "theme_color": "#3a49d6",
   "lang": "fa",
-  "dir": "rtl"
+  "dir": "rtl",
+  "icons": [
+    { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
 }

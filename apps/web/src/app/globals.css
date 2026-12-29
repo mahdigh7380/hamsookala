@@ -2,9 +2,101 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
+/* ====================== پایه ====================== */
+:root {
+  --brand-600: #3a49d6;
+  --brand-700: #2c39b8;
+  --accent-500: #ff5e12;
+  --ink: #0d1430;
+  --muted: #5b6580;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
 body {
-  background-color: #f8fafc;
-  color: #0f172a;
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+  background-color: #f6f8fc;
+  color: var(--ink);
+  font-family: 'Vazirmatn', system-ui, Tahoma, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* اسکرول‌بار ظریف */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c7d2fe;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #a5b4fc;
+}
+
+/* ====================== کامپوننت‌های مشترک ====================== */
+@layer components {
+  .container-page {
+    @apply mx-auto w-full max-w-8xl px-4 sm:px-6 lg:px-8;
+  }
+
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-bold transition active:scale-[.98] disabled:opacity-60 disabled:cursor-not-allowed;
+  }
+  .btn-primary {
+    @apply btn bg-brand-600 text-white shadow-card hover:bg-brand-700 hover:shadow-card-hover;
+  }
+  .btn-accent {
+    @apply btn bg-accent-500 text-white shadow-glow hover:bg-accent-600;
+  }
+  .btn-outline {
+    @apply btn border border-brand-200 bg-white text-brand-700 hover:border-brand-400 hover:bg-brand-50;
+  }
+  .btn-ghost {
+    @apply btn text-brand-700 hover:bg-brand-50;
+  }
+
+  .chip {
+    @apply inline-flex items-center gap-1 rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700;
+  }
+  .chip-accent {
+    @apply chip bg-accent-50 text-accent-700;
+  }
+
+  .card {
+    @apply rounded-2xl border border-slate-100 bg-white shadow-card transition;
+  }
+  .card-hover {
+    @apply hover:-translate-y-1 hover:border-brand-200 hover:shadow-card-hover;
+  }
+
+  .section {
+    @apply py-14 sm:py-20;
+  }
+  .section-title {
+    @apply text-2xl font-extrabold tracking-tight text-ink sm:text-3xl;
+  }
+  .section-sub {
+    @apply mt-2 text-sm leading-7 text-muted sm:text-base;
+  }
+
+  .field {
+    @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-ink outline-none transition placeholder:text-slate-400 focus:border-brand-400 focus:ring-2 focus:ring-brand-100;
+  }
+
+  .glass-card {
+    @apply rounded-2xl border border-white/60 bg-white/80 shadow-card backdrop-blur;
+  }
+}
+
+/* لینک‌های منو فعال */
+.nav-link-active {
+  color: var(--brand-700);
+}
+
+/* نوار اعلان بالا */
+.topbar {
+  background: linear-gradient(90deg, #16206b 0%, #2c39b8 55%, #3a49d6 100%);
 }
