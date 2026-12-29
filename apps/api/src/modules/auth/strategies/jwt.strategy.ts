@@ -48,7 +48,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       role: user.role.code,
       status: user.status,
       priceLevel: user.priceLevel,
-      permissions: user.role.rolePermissions.map((rp) => rp.permission.code),
+      permissions: user.role.rolePermissions.map((rp: { permission: { code: string } }) => rp.permission.code),
     };
   }
 }

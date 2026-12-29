@@ -1,0 +1,1403 @@
+{
+  "brand": {
+    "nameFa": "همسوکالا",
+    "nameEn": "Hamsookala",
+    "legalName": "عمده‌فروشی لوازم جانبی موبایل همسوکالا",
+    "tagline": "پخش عمده لوازم جانبی موبایل",
+    "heroBadge": "واردات مستقیم · قیمت عمده · کیفیت تضمینی",
+    "logo": "/logo.svg",
+    "favicon": "/favicon.svg",
+    "sinceYear": "۱۳۸۱"
+  },
+  "contact": {
+    "phones": [
+      "۰۲۱-۹۱۰۰۰۰۰۰",
+      "۰۹۱۲-۳۴۵-۶۷۸۹"
+    ],
+    "whatsapp": "989121234567",
+    "telegram": "@hamsookala",
+    "email": "info@hamsookala.com",
+    "address": "تهران، بازار موبایل، مجتمع تجاری نمونه، طبقه ۲، واحد ۱۲",
+    "province": "تهران",
+    "city": "تهران",
+    "workingHours": "شنبه تا پنج‌شنبه — ۹ صبح تا ۸ عصر",
+    "googleMapsUrl": "",
+    "social": {
+      "instagram": "https://instagram.com/hamsookala",
+      "telegram": "https://t.me/hamsookala",
+      "linkedin": "",
+      "aparat": ""
+    }
+  },
+  "about": {
+    "title": "درباره همسوکالا",
+    "intro": "همسوکالا با بیش از دو دهه تجربه در بازار لوازم جانبی موبایل، یکی از بزرگ‌ترین شبکه‌های پخش عمده‌ی قطعات و اکسسوری موبایل در ایران است. ما با تکیه بر واردات مستقیم، قیمت‌گذاری رقابتی و ارسال سریع، همراهِ مطمئنِ هزاران خرده‌فروش و عمده‌فروش سراسر کشور هستیم.",
+    "paragraphs": [
+      "فعالیت ما از سال ۱۳۸۱ با تمرکز بر تأمین کالای اصل و باکیفیت برای فروشگاه‌های زنجیره‌ای و مستقل آغاز شد. امروز همسوکالا طیف گسترده‌ای از گلس، قاب، کابل، هدفون، پاوربانک و لوازم جانبی موبایل را با قیمت عمده عرضه می‌کند.",
+      "تفاوت ما در سه اصل خلاصه می‌شود: اصالت کالا و کنترل کیفیت پیش از ارسال، قیمت رقابتی ناشی از واردات مستقیم، و پشتیبانی تخصصی از انتخاب کالا تا پس از فروش."
+    ],
+    "stats": [
+      {
+        "value": "+۱۴۰۰",
+        "label": "همکار و فروشگاه فعال"
+      },
+      {
+        "value": "۲۴ ساعته",
+        "label": "ارسال به سراسر کشور"
+      },
+      {
+        "value": "۱۰۰٪",
+        "label": "تضمین اصالت کالا"
+      },
+      {
+        "value": "۲۵ سال",
+        "label": "تجربه در بازار IT"
+      }
+    ],
+    "whyUs": [
+      {
+        "icon": "shield",
+        "title": "ضمانت اصالت",
+        "desc": "کنترل کیفیت پیش از ارسال و تضمین کالای اصل"
+      },
+      {
+        "icon": "truck",
+        "title": "تحویل اکسپرس",
+        "desc": "شبکه توزیع سراسری با بسته‌بندی استاندارد"
+      },
+      {
+        "icon": "refresh",
+        "title": "۷ روز بازگشت",
+        "desc": "امکان بازگشت وجه ظرف ۷ روز پس از دریافت"
+      },
+      {
+        "icon": "headset",
+        "title": "پشتیبانی آنلاین",
+        "desc": "تیم تخصصی از انتخاب تا پس از فروش"
+      }
+    ]
+  },
+  "nav": [
+    {
+      "label": "صفحه اصلی",
+      "href": "/"
+    },
+    {
+      "label": "سفارش گلس",
+      "href": "/glass"
+    },
+    {
+      "label": "فروشگاه",
+      "href": "/shop"
+    },
+    {
+      "label": "درباره ما",
+      "href": "/about"
+    },
+    {
+      "label": "وبلاگ",
+      "href": "/blog"
+    },
+    {
+      "label": "تماس با ما",
+      "href": "/contact"
+    },
+    {
+      "label": "پنل همکاران",
+      "href": "/dashboard"
+    }
+  ],
+  "heroSlides": [
+    {
+      "id": "s1",
+      "title": "واردات مستقیم و بدون واسطه",
+      "subtitle": "قیمت رقابتی عمده از تولیدکنندگان معتبر چین و امارات",
+      "cta": "مشاهده کالاها",
+      "href": "/shop",
+      "image": "/sliders/slide-1.jpg",
+      "textColor": "light"
+    },
+    {
+      "id": "s2",
+      "title": "پخش عمده و همکاری",
+      "subtitle": "فروش عمده ویژه همکاران سراسر کشور با ارسال سریع",
+      "cta": "شروع خرید",
+      "href": "/glass",
+      "image": "/sliders/slide-2.jpg",
+      "textColor": "light"
+    },
+    {
+      "id": "s3",
+      "title": "گلس موبایل با بهترین قیمت عمده",
+      "subtitle": "انواع گلس ضدضربه، مات، پرایوی و شیشه کامل برای تمام مدل‌ها",
+      "cta": "سفارش گلس",
+      "href": "/glass",
+      "image": "/sliders/slide-3.jpg",
+      "textColor": "light"
+    }
+  ],
+  "featureStrip": [
+    {
+      "id": "f1",
+      "title": "ضمانت اصالت کالا",
+      "desc": "کنترل کیفی پیش از ارسال",
+      "icon": "shield"
+    },
+    {
+      "id": "f2",
+      "title": "تحویل اکسپرس سراسری",
+      "desc": "شبکه توزیع و پخش سریع",
+      "icon": "truck"
+    },
+    {
+      "id": "f3",
+      "title": "۷ روز ضمانت بازگشت",
+      "desc": "قیمت مناسب و خرید مطمئن",
+      "icon": "refresh"
+    },
+    {
+      "id": "f4",
+      "title": "پشتیبانی آنلاین",
+      "desc": "از انتخاب تا پس از فروش",
+      "icon": "headset"
+    }
+  ],
+  "categories": [
+    {
+      "id": "glass",
+      "name": "گلس موبایل",
+      "slug": "glass",
+      "href": "/glass",
+      "image": "/categories/cat-glass.jpg"
+    },
+    {
+      "id": "cable",
+      "name": "کابل",
+      "slug": "cable",
+      "href": "/shop?categorySlug=cable",
+      "image": "/categories/cat-cable.jpg"
+    },
+    {
+      "id": "aux-cable",
+      "name": "کابل aux",
+      "slug": "aux-cable",
+      "href": "/shop?categorySlug=aux-cable",
+      "image": "/categories/cat-cable.jpg"
+    },
+    {
+      "id": "headset",
+      "name": "هندزفری",
+      "slug": "headset",
+      "href": "/shop?categorySlug=headset",
+      "image": "/categories/cat-headphone.jpg"
+    },
+    {
+      "id": "other",
+      "name": "متفرقه",
+      "slug": "other",
+      "href": "/shop?categorySlug=other",
+      "image": "/categories/cat-other.jpg"
+    },
+    {
+      "id": "holder",
+      "name": "هلدر",
+      "slug": "holder",
+      "href": "/shop?categorySlug=holder",
+      "image": "/categories/cat-holder.jpg"
+    },
+    {
+      "id": "charger",
+      "name": "شارژر",
+      "slug": "charger",
+      "href": "/shop?categorySlug=charger",
+      "image": "/categories/cat-powerbank.jpg"
+    },
+    {
+      "id": "adapter",
+      "name": "تبدیل",
+      "slug": "adapter",
+      "href": "/shop?categorySlug=adapter",
+      "image": "/categories/cat-cable.jpg"
+    },
+    {
+      "id": "powerbank-cable",
+      "name": "کابل پاوربانکی",
+      "slug": "powerbank-cable",
+      "href": "/shop?categorySlug=powerbank-cable",
+      "image": "/categories/cat-cable.jpg"
+    },
+    {
+      "id": "speaker",
+      "name": "اسپیکر",
+      "slug": "speaker",
+      "href": "/shop?categorySlug=speaker",
+      "image": "/categories/cat-headphone.jpg"
+    },
+    {
+      "id": "car-charger",
+      "name": "فندکی",
+      "slug": "car-charger",
+      "href": "/shop?categorySlug=car-charger",
+      "image": "/categories/cat-powerbank.jpg"
+    },
+    {
+      "id": "powerbank",
+      "name": "پاوربانک",
+      "slug": "powerbank",
+      "href": "/shop?categorySlug=powerbank",
+      "image": "/categories/cat-powerbank.jpg"
+    },
+    {
+      "id": "earbuds",
+      "name": "ایرپاد",
+      "slug": "earbuds",
+      "href": "/shop?categorySlug=earbuds",
+      "image": "/categories/cat-airpods.jpg"
+    },
+    {
+      "id": "headphone",
+      "name": "هدفون",
+      "slug": "headphone",
+      "href": "/shop?categorySlug=headphone",
+      "image": "/categories/cat-headphone.jpg"
+    }
+  ],
+  "showcase": {
+    "latest": [
+      {
+        "id": "1446",
+        "name": "کابل S23 ORG",
+        "href": "/products/1446",
+        "image": "/products/excel/1446-6.webp"
+      },
+      {
+        "id": "1419",
+        "name": "کابل اصلی آیفون 17",
+        "href": "/products/1419",
+        "image": "/products/excel/1419-6.webp"
+      },
+      {
+        "id": "1365",
+        "name": "کابل تایپ سی XF622",
+        "href": "/products/1365",
+        "image": "/products/excel/1365-6.webp"
+      },
+      {
+        "id": "1242",
+        "name": "کابل شارژ تایپ سی",
+        "href": "/products/1242",
+        "image": "/products/excel/1242-6.webp"
+      }
+    ],
+    "bestsellers": [
+      {
+        "id": "1015",
+        "name": "aux  لواشکي",
+        "href": "/products/1015",
+        "image": "/products/excel/1015-6.webp"
+      },
+      {
+        "id": "1517",
+        "name": "موس HP",
+        "href": "/products/1517",
+        "image": "/products/excel/1517-6.webp"
+      },
+      {
+        "id": "822",
+        "name": "تبدیل شارژر",
+        "href": "/products/822",
+        "image": "/products/excel/822-6.webp"
+      },
+      {
+        "id": "1514",
+        "name": "ایرپاد انکر anker R50i",
+        "href": "/products/1514",
+        "image": "/products/excel/1514-6.webp"
+      }
+    ]
+  },
+  "testimonials": [
+    {
+      "id": "t1",
+      "name": "علیرضا محمدی",
+      "role": "خریدار تاییدشده • تهران",
+      "text": "سرعت ارسال و کیفیت بسته‌بندی واقعاً عالی بود. سفارش من کمتر از ۴۸ ساعت با کد رهگیری دقیق به دستم رسید و کاملاً مطابق توضیحات سایت بود."
+    },
+    {
+      "id": "t2",
+      "name": "مهسا رضایی",
+      "role": "خریدار تاییدشده • اصفهان",
+      "text": "پشتیبانی قبل از خرید خیلی دقیق راهنمایی کردند و روند ثبت سفارش و پرداخت آنلاین خیلی سریع و روان بود."
+    },
+    {
+      "id": "t3",
+      "name": "سعید کریمی",
+      "role": "خریدار تاییدشده • شیراز",
+      "text": "قیمت‌ها نسبت به فروشگاه‌های مشابه کاملاً منصفانه بود و استفاده از کد تخفیف و کیف پول کار را خیلی ساده کرد."
+    }
+  ],
+  "blog": [
+    {
+      "id": "bl1",
+      "title": "راهنمای خرید قاب و گلس گوشی؛ چگونه بهتر محافظت کنیم؟",
+      "excerpt": "در این راهنمای خرید با انواع قاب گوشی و گلس و استانداردهای کیفیت آشنا شوید.",
+      "href": "/blog/phone-case-screen-protector-guide",
+      "image": "/blog/blog-1.jpg",
+      "tag": "راهنمای خرید",
+      "date": "۱۴۰۳/۱۰/۰۵"
+    },
+    {
+      "id": "bl2",
+      "title": "بهترین لوازم جانبی ضروری موبایل که هر کاربری باید داشته باشد",
+      "excerpt": "با مهم‌ترین اکسسوری‌های موبایل مانند شارژر، کابل و گلس آشنا شوید.",
+      "href": "/blog/essential-mobile-accessories",
+      "image": "/blog/blog-2.jpg",
+      "tag": "مقاله تخصصی",
+      "date": "۱۴۰۳/۰۹/۲۰"
+    },
+    {
+      "id": "bl3",
+      "title": "راهنمای خرید هندزفری و هدفون؛ سیمی بهتر است یا بلوتوثی؟",
+      "excerpt": "تفاوت هندزفری سیمی و بلوتوثی، کیفیت صدا و موارد کاربرد را مقایسه کنید.",
+      "href": "/blog/wireless-vs-wired-headphones",
+      "image": "/blog/blog-3.jpg",
+      "tag": "راهنمای خرید",
+      "date": "۱۴۰۳/۰۹/۱۰"
+    }
+  ],
+  "newsletter": {
+    "title": "عضویت در باشگاه مشتریان",
+    "subtitle": "ایمیل خود را ثبت کنید تا پیش از همه از جدیدترین محصولات و لیست موجودی مطلع شوید.",
+    "placeholder": "آدرس ایمیل شما"
+  },
+  "glass": {
+    "title": "سفارش عمده گلس موبایل",
+    "subtitle": "مدل دلخواه گوشی را انتخاب کنید، تعداد را مشخص کنید و سفارش را در کمترین زمان ثبت کنید. ارسال به سراسر کشور.",
+    "intro": "در همسوکالا می‌توانید انواع گلس موبایل — شیشه کامل، مات، پرایوی (جاوید) و ضدضربه — را برای هر مدل گوشی و با هر تعداد سفارش دهید. قیمت‌ها عمده است و با افزایش تعداد، پلکانی ارزان‌تر می‌شود.",
+    "minOrderNote": "تعداد دلخواه را وارد کنید؛ برای سفارش‌های عمده و تعداد کمتر از ۱۰ عدد نیز درخواست قابل ثبت است و موجودی توسط تیم فروش تایید می‌شود.",
+    "faq": [
+      {
+        "question": "حداقل تعداد سفارش گلس چقدر است؟",
+        "answer": "می‌توانید برای هر مدل تعداد دلخواه را وارد کنید. برای تعداد عمده، قیمت به‌صورت پلکانی و بعد از بررسی موجودی محاسبه می‌شود."
+      },
+      {
+        "question": "گلس‌ها اصل هستند؟",
+        "answer": "بله، تمام گلس‌های همسوکالا با کنترل کیفیت پیش از ارسال عرضه می‌شوند و دارای ضمانت اصالت کالا هستند."
+      },
+      {
+        "question": "ارسال به کجا انجام می‌شود؟",
+        "answer": "ارسال به سراسر کشور از طریق شبکه توزیع اکسپرس همسوکالا انجام می‌شود."
+      },
+      {
+        "question": "چگونه سفارش را پیگیری کنم؟",
+        "answer": "پس از ثبت سفارش، کد رهگیری برای شما ارسال می‌شود و می‌توانید وضعیت را از پنل پیگیری چک کنید."
+      }
+    ],
+    "brands": [
+      "اپل",
+      "سامسونگ",
+      "شیائومی",
+      "هواوی",
+      "اوپو",
+      "وان‌پلاس",
+      "ریلمی",
+      "نوکیا",
+      "سونی",
+      "ال‌جی"
+    ],
+    "models": [
+      {
+        "id": "gl-apple-15pm",
+        "sku": "GLS-APP-15PM",
+        "slug": "gl-apple-15pm",
+        "name": "گلس شیشه کامل آیفون ۱۵ پرو مکس",
+        "description": "iPhone 15 Pro Max",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "اپل",
+          "مدل": "iPhone 15 Pro Max",
+          "ضخامت": "0.33 میلی‌متر",
+          "نوع گلس": "شیشه کامل، ضدضربه"
+        },
+        "features": [
+          "ضد خش 9H",
+          "بدون حباب",
+          "پوشش oleophobic"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-apple-15",
+        "sku": "GLS-APP-15",
+        "slug": "gl-apple-15",
+        "name": "گلس مات آیفون ۱۵",
+        "description": "iPhone 15",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "اپل",
+          "مدل": "iPhone 15",
+          "ضخامت": "0.30 میلی‌متر",
+          "نوع گلس": "مات"
+        },
+        "features": [
+          "مات مات",
+          "ضد اثر انگشت",
+          "حس لمسی عالی"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "مات",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-apple-14",
+        "sku": "GLS-APP-14",
+        "slug": "gl-apple-14",
+        "name": "گلس پرایوی آیفون ۱۴",
+        "description": "iPhone 14",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "اپل",
+          "مدل": "iPhone 14",
+          "نوع گلس": "پرایوی"
+        },
+        "features": [
+          "دید جانبی مسدود",
+          "ضد خش",
+          "نصب آسان"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "پرایوی",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-apple-13",
+        "sku": "GLS-APP-13",
+        "slug": "gl-apple-13",
+        "name": "گلس ضدضربه آیفون ۱۳",
+        "description": "iPhone 13",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "اپل",
+          "مدل": "iPhone 13",
+          "ضخامت": "0.40 میلی‌متر",
+          "نوع گلس": "ضدضربه"
+        },
+        "features": [
+          "لایه ضدضربه",
+          "جذب شوک",
+          "لبه دور پوشش"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "ضدضربه",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-sam-s24u",
+        "sku": "GLS-SAM-S24U",
+        "slug": "gl-sam-s24u",
+        "name": "گلس شیشه کامل سامسونگ S24 اولترا",
+        "description": "Samsung S24 Ultra",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "سامسونگ",
+          "مدل": "Samsung S24 Ultra",
+          "ضخامت": "0.33 میلی‌متر",
+          "نوع گلس": "شیشه کامل"
+        },
+        "features": [
+          "مناسب قلم S-Pen",
+          "شفاف",
+          "بدون حباب"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-sam-s24",
+        "sku": "GLS-SAM-S24",
+        "slug": "gl-sam-s24",
+        "name": "گلس مات سامسونگ S24",
+        "description": "Samsung S24",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "سامسونگ",
+          "مدل": "Samsung S24",
+          "نوع گلس": "مات"
+        },
+        "features": [
+          "مات",
+          "ضد اثر انگشت"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "مات",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-sam-a54",
+        "sku": "GLS-SAM-A54",
+        "slug": "gl-sam-a54",
+        "name": "گلس شیشه کامل سامسونگ A54",
+        "description": "Samsung A54",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "سامسونگ",
+          "مدل": "Samsung A54",
+          "نوع گلس": "شیشه کامل"
+        },
+        "features": [
+          "شفاف",
+          "ضد خش"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-sam-a14",
+        "sku": "GLS-SAM-A14",
+        "slug": "gl-sam-a14",
+        "name": "گلس پرایوی سامسونگ A14",
+        "description": "Samsung A14",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "سامسونگ",
+          "مدل": "Samsung A14",
+          "نوع گلس": "پرایوی"
+        },
+        "features": [
+          "دید جانبی مسدود"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "پرایوی",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-sam-s23",
+        "sku": "GLS-SAM-S23",
+        "slug": "gl-sam-s23",
+        "name": "گلس ضدضربه سامسونگ S23",
+        "description": "Samsung S23",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "سامسونگ",
+          "مدل": "Samsung S23",
+          "ضخامت": "0.40 میلی‌متر",
+          "نوع گلس": "ضدضربه"
+        },
+        "features": [
+          "لایه ضدضربه",
+          "جذب شوک"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "ضدضربه",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-xia-13",
+        "sku": "GLS-XIA-13",
+        "slug": "gl-xia-13",
+        "name": "گلس پرایوی شیائومی ۱۳",
+        "description": "Xiaomi 13",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "شیائومی",
+          "مدل": "Xiaomi 13",
+          "نوع گلس": "پرایوی"
+        },
+        "features": [
+          "دید جانبی مسدود",
+          "ضد خش"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "پرایوی",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-xia-redmi",
+        "sku": "GLS-XIA-RN12",
+        "slug": "gl-xia-redmi",
+        "name": "گلس شیشه کامل ردمی نوت ۱۲",
+        "description": "Redmi Note 12",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "شیائومی",
+          "مدل": "Redmi Note 12",
+          "نوع گلس": "شیشه کامل"
+        },
+        "features": [
+          "شفاف",
+          "بدون حباب"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-xia-poco",
+        "sku": "GLS-XIA-PX5",
+        "slug": "gl-xia-poco",
+        "name": "گلس مات پوکو X5",
+        "description": "POCO X5",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "شیائومی",
+          "مدل": "POCO X5",
+          "نوع گلس": "مات"
+        },
+        "features": [
+          "مات",
+          "ضد اثر انگشت"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "مات",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-xia-12",
+        "sku": "GLS-XIA-12",
+        "slug": "gl-xia-12",
+        "name": "گلس ضدضربه شیائومی ۱۲",
+        "description": "Xiaomi 12",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "شیائومی",
+          "مدل": "Xiaomi 12",
+          "ضخامت": "0.40 میلی‌متر",
+          "نوع گلس": "ضدضربه"
+        },
+        "features": [
+          "لایه ضدضربه"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "ضدضربه",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-hw-p60",
+        "sku": "GLS-HW-P60",
+        "slug": "gl-hw-p60",
+        "name": "گلس ضدضربه هواوی P60",
+        "description": "Huawei P60",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "هواوی",
+          "مدل": "Huawei P60",
+          "ضخامت": "0.40 میلی‌متر",
+          "نوع گلس": "ضدضربه"
+        },
+        "features": [
+          "لایه ضدضربه",
+          "جذب شوک"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "ضدضربه",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-hw-nova",
+        "sku": "GLS-HW-N11",
+        "slug": "gl-hw-nova",
+        "name": "گلس شیشه کامل هواوی نوا ۱۱",
+        "description": "Huawei Nova 11",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "هواوی",
+          "مدل": "Huawei Nova 11",
+          "نوع گلس": "شیشه کامل"
+        },
+        "features": [
+          "شفاف",
+          "ضد خش"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-hw-mate",
+        "sku": "GLS-HW-M50",
+        "slug": "gl-hw-mate",
+        "name": "گلس مات هواوی میت ۵۰",
+        "description": "Huawei Mate 50",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "هواوی",
+          "مدل": "Huawei Mate 50",
+          "نوع گلس": "مات"
+        },
+        "features": [
+          "مات",
+          "ضد اثر انگشت"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "مات",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-op-reno",
+        "sku": "GLS-OP-R10",
+        "slug": "gl-op-reno",
+        "name": "گلس شیشه کامل اوپو رنو ۱۰",
+        "description": "Oppo Reno 10",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "اوپو",
+          "مدل": "Oppo Reno 10",
+          "نوع گلس": "شیشه کامل"
+        },
+        "features": [
+          "شفاف",
+          "بدون حباب"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-op-a",
+        "sku": "GLS-OP-A78",
+        "slug": "gl-op-a",
+        "name": "گلس پرایوی اوپو A78",
+        "description": "Oppo A78",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "اوپو",
+          "مدل": "Oppo A78",
+          "نوع گلس": "پرایوی"
+        },
+        "features": [
+          "دید جانبی مسدود"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "پرایوی",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-op1-11",
+        "sku": "GLS-OP1-11",
+        "slug": "gl-op1-11",
+        "name": "گلس ضدضربه وان‌پلاس ۱۱",
+        "description": "OnePlus 11",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "وان‌پلاس",
+          "مدل": "OnePlus 11",
+          "ضخامت": "0.40 میلی‌متر",
+          "نوع گلس": "ضدضربه"
+        },
+        "features": [
+          "لایه ضدضربه",
+          "جذب شوک"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "ضدضربه",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-op1-n",
+        "sku": "GLS-OP1-N",
+        "slug": "gl-op1-n",
+        "name": "گلس مات وان‌پلاس نورد",
+        "description": "OnePlus Nord",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "وان‌پلاس",
+          "مدل": "OnePlus Nord",
+          "نوع گلس": "مات"
+        },
+        "features": [
+          "مات",
+          "ضد اثر انگشت"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "مات",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-rl-c",
+        "sku": "GLS-RL-C55",
+        "slug": "gl-rl-c",
+        "name": "گلس شیشه کامل ریلمی C55",
+        "description": "Realme C55",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "ریلمی",
+          "مدل": "Realme C55",
+          "نوع گلس": "شیشه کامل"
+        },
+        "features": [
+          "شفاف",
+          "ضد خش"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-rl-11",
+        "sku": "GLS-RL-11",
+        "slug": "gl-rl-11",
+        "name": "گلس پرایوی ریلمی ۱۱",
+        "description": "Realme 11",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "ریلمی",
+          "مدل": "Realme 11",
+          "نوع گلس": "پرایوی"
+        },
+        "features": [
+          "دید جانبی مسدود"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "پرایوی",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-nk-g",
+        "sku": "GLS-NK-G60",
+        "slug": "gl-nk-g",
+        "name": "گلس مات نوکیا G60",
+        "description": "Nokia G60",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "نوکیا",
+          "مدل": "Nokia G60",
+          "نوع گلس": "مات"
+        },
+        "features": [
+          "مات",
+          "ضد اثر انگشت"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "مات",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-sn-x",
+        "sku": "GLS-SN-X1",
+        "slug": "gl-sn-x",
+        "name": "گلس شیشه کامل سونی اکسپریا ۱",
+        "description": "Sony Xperia 1",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "سونی",
+          "مدل": "Sony Xperia 1",
+          "نوع گلس": "شیشه کامل"
+        },
+        "features": [
+          "شفاف",
+          "بدون حباب"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-lg-v",
+        "sku": "GLS-LG-V",
+        "slug": "gl-lg-v",
+        "name": "گلس ضدضربه ال‌جی ولوت",
+        "description": "LG Velvet",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "ال‌جی",
+          "مدل": "LG Velvet",
+          "ضخامت": "0.40 میلی‌متر",
+          "نوع گلس": "ضدضربه"
+        },
+        "features": [
+          "لایه ضدضربه"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "ضدضربه",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-apple-15pm-pro",
+        "sku": "GLS-APP-15P",
+        "slug": "gl-apple-15pm-pro",
+        "name": "گلس آیفون ۱۵ پرو (انتخاب نوع)",
+        "description": "iPhone 15 Pro",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "اپل",
+          "مدل": "iPhone 15 Pro",
+          "نوع گلس": "شیشه کامل، مات، پرایوی"
+        },
+        "features": [
+          "ضد خش 9H",
+          "بدون حباب"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          },
+          {
+            "id": "v2",
+            "label": "مات",
+            "stockQuantity": null
+          },
+          {
+            "id": "v3",
+            "label": "پرایوی",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      },
+      {
+        "id": "gl-sam-s24u-pro",
+        "sku": "GLS-SAM-S24U2",
+        "slug": "gl-sam-s24u-pro",
+        "name": "گلس سامسونگ S24 اولترا (انتخاب نوع)",
+        "description": "Samsung S24 Ultra",
+        "categoryId": "glass",
+        "categoryName": "گلس موبایل",
+        "images": [
+          "/glass-hero.jpg"
+        ],
+        "attributes": {
+          "برند": "سامسونگ",
+          "مدل": "Samsung S24 Ultra",
+          "نوع گلس": "شیشه کامل، مات، ضدضربه"
+        },
+        "features": [
+          "مناسب قلم",
+          "شفاف"
+        ],
+        "variants": [
+          {
+            "id": "v1",
+            "label": "شیشه کامل",
+            "stockQuantity": null
+          },
+          {
+            "id": "v2",
+            "label": "مات",
+            "stockQuantity": null
+          },
+          {
+            "id": "v3",
+            "label": "ضدضربه",
+            "stockQuantity": null
+          }
+        ],
+        "stockQuantity": null,
+        "isAvailable": true,
+        "pricesVisible": false,
+        "priceLoginRequired": true
+      }
+    ]
+  },
+  "footer": {
+    "about": "همسوکالا — شبکه ملی پخش عمده لوازم جانبی موبایل. واردات مستقیم، قیمت رقابتی و ارسال سریع به سراسر کشور.",
+    "columns": [
+      {
+        "title": "دسترسی سریع",
+        "links": [
+          {
+            "label": "صفحه اصلی",
+            "href": "/"
+          },
+          {
+            "label": "سفارش گلس",
+            "href": "/glass"
+          },
+          {
+            "label": "فروشگاه",
+            "href": "/shop"
+          },
+          {
+            "label": "درباره ما",
+            "href": "/about"
+          },
+          {
+            "label": "تماس با ما",
+            "href": "/contact"
+          }
+        ]
+      },
+      {
+        "title": "دسته‌بندی‌ها",
+        "links": [
+          {
+            "label": "گلس موبایل",
+            "href": "/glass"
+          },
+          {
+            "label": "قاب و گارد",
+            "href": "/shop?cat=case"
+          },
+          {
+            "label": "کابل شارژ",
+            "href": "/shop?cat=cable"
+          },
+          {
+            "label": "هدفون و ایرپاد",
+            "href": "/shop?cat=headphone"
+          },
+          {
+            "label": "پاوربانک",
+            "href": "/shop?cat=powerbank"
+          }
+        ]
+      },
+      {
+        "title": "خدمات",
+        "links": [
+          {
+            "label": "پیگیری سفارش",
+            "href": "/contact"
+          },
+          {
+            "label": "قوانین و مقررات",
+            "href": "/about"
+          },
+          {
+            "label": "سوالات متداول",
+            "href": "/glass"
+          },
+          {
+            "label": "وبلاگ",
+            "href": "/blog"
+          },
+          {
+            "label": "همکاری با ما",
+            "href": "/contact"
+          }
+        ]
+      }
+    ],
+    "copyright": "تمامی حقوق برای عمده‌فروشی همسوکالا محفوظ است."
+  },
+  "seo": {
+    "siteUrl": "https://hamsookala.com",
+    "defaultTitle": "همسوکالا | پخش عمده لوازم جانبی موبایل",
+    "titleTemplate": "%s | همسوکالا",
+    "description": "همسوکالا، بزرگ‌ترین شبکه پخش عمده لوازم جانبی موبایل: گلس موبایل، قاب، کابل، هدفون، پاوربانک و لوازم جانبی با قیمت رقابتی و ارسال سریع به سراسر کشور.",
+    "keywords": [
+      "پخش عمده لوازم جانبی موبایل",
+      "عمده فروشی گلس موبایل",
+      "خرید عمده گلس گوشی",
+      "گلس موبایل ارزان",
+      "عمده فروشی قطعات موبایل",
+      "واردات مستقیم لوازم جانبی",
+      "همسوکالا",
+      "wholesale mobile accessories Iran"
+    ],
+    "ogImage": "/og-image.jpg",
+    "twitterHandle": "@hamsookala"
+  }
+}

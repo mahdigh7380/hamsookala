@@ -12,8 +12,17 @@ async function bootstrap() {
   app.use(helmet());
   app.setGlobalPrefix('api/v1');
 
+  const configuredOrigins = config.get<string>('CORS_ORIGIN', 'http://localhost:3000,http://127.0.0.1:3000')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
   app.enableCors({
-    origin: config.get<string>('CORS_ORIGIN', 'http://localhost:3000').split(','),
+    origin: (origin, callback) => {
+      if (!origin || configuredOrigins.includes('*') || configuredOrigins.includes(origin) || /^https:\/\/[a-z0-9-]+\.e2b\.app$/i.test(origin)) {
+        return callback(null, true);
+      }
+      return callback(new Error('Origin is not allowed by CORS'));
+    },
     credentials: true,
   });
 
@@ -27,7 +36,7 @@ async function bootstrap() {
 
   const swaggerConfig = new DocumentBuilder()
     .setTitle('همسوکالا API')
-    .setDescription('مستندات API سامانه جامع فروش عمده لوازم جانبی موبایل مجموعه لیام')
+    .setDescription('مستندات API سامانه جامع فروش عمده لوازم جانبی موبایل همسوکالا')
     .setVersion('1.0')
     .addBearerAuth()
     .build();

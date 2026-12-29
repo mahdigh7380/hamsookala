@@ -21,6 +21,7 @@ const INITIAL_PERMISSIONS = [
   { code: 'products.write', module: 'products', nameFa: 'افزودن و ویرایش محصولات', isSensitive: false },
   { code: 'products.aed.view', module: 'products', nameFa: 'مشاهده قیمت پایه درهمی', isSensitive: true },
   { code: 'catalog.import', module: 'catalog', nameFa: 'آپلود لیست قیمت Excel', isSensitive: true },
+  { code: 'content.write', module: 'content', nameFa: 'ویرایش بنرها و محتوای سایت', isSensitive: false },
   { code: 'exchange_rate.manage', module: 'exchange_rate', nameFa: 'مدیریت نرخ درهم', isSensitive: true },
   { code: 'orders.manage', module: 'orders', nameFa: 'مدیریت و اصلاح سفارش‌ها', isSensitive: false },
   { code: 'payments.verify', module: 'payments', nameFa: 'تأیید پرداخت‌ها', isSensitive: true },
@@ -39,7 +40,7 @@ const INITIAL_SETTINGS = [
   { key: 'accountant.national_id', value: '5430045454', group: 'payment', description: 'کد ملی حسابدار جهت ثبت چک' },
   { key: 'payment.card_number', value: '', group: 'payment', description: 'شماره کارت جهت پرداخت کارت‌به‌کارت' },
   { key: 'payment.iban', value: '', group: 'payment', description: 'شماره شبا جهت پرداخت کارت‌به‌کارت' },
-  { key: 'payment.account_holder', value: 'مجموعه لیام', group: 'payment', description: 'نام صاحب حساب' },
+  { key: 'payment.account_holder', value: 'همسوکالا', group: 'payment', description: 'نام صاحب حساب' },
   { key: 'registration.require_referrer', value: false, group: 'registration', description: 'آیا ثبت‌نام بدون معرف مجاز است یا خیر' },
   { key: 'pricing.rounding_mode', value: 'ROUND_HALF_UP', group: 'pricing', description: 'سیاست گرد کردن قیمت به نزدیک‌ترین ۱۰۰۰ تومان' },
   { key: 'pricing.rounding_step', value: 1000, group: 'pricing', description: 'گام گرد کردن قیمت (تومان)' },
@@ -86,6 +87,7 @@ async function main() {
       'products.write',
       'products.aed.view',
       'catalog.import',
+      'content.write',
       'exchange_rate.manage',
       'orders.manage',
       'payments.verify',
@@ -111,7 +113,7 @@ async function main() {
     [RoleCode.CUSTOMER]: ['products.read'],
   };
 
-  const permByCode = new Map(allPerms.map((p) => [p.code, p.id]));
+  const permByCode = new Map(allPerms.map((p: { code: string; id: string }) => [p.code, p.id]));
   for (const [roleCode, codes] of Object.entries(ROLE_PERMISSION_MAP)) {
     const role = await prisma.role.findUnique({ where: { code: roleCode } });
     if (!role) continue;
@@ -132,7 +134,7 @@ async function main() {
       update: {},
       create: {
         ...setting,
-        value: setting.value === null ? Prisma.JsonNull : setting.value,
+        value: setting.value === null ? (Prisma as any).JsonNull : setting.value,
       },
     });
   }

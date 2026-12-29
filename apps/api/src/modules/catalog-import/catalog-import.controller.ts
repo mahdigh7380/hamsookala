@@ -1,7 +1,18 @@
-import { Body, Controller, Param, Post } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Param,
+  Post,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiBody, ApiConsumes, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { IsArray, IsIn, IsString } from 'class-validator';
 import { CatalogImportService, ImportMode } from './catalog-import.service';
+import { readWorkbookRows } from './excel-import.util';
+import { storeEmbeddedImages } from './excel-images.util';
 import {
   AuthenticatedUser,
   CurrentUser,
@@ -18,7 +29,7 @@ class PreviewCatalogImportDto {
   mode: ImportMode;
 
   @IsArray()
-  rows: Array<Record<string, unknown>>;
+  rows: Array<Record<string, unknown> | unknown[]>;
 }
 
 @ApiTags('Catalog Import')
@@ -36,6 +47,39 @@ export class CatalogImportController {
     @CurrentUser() admin: AuthenticatedUser,
   ) {
     return this.service.createPreview(dto.fileName, dto.mode, dto.rows, admin.id);
+  }
+
+  @Post('upload')
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 50 * 1024 * 1024 } }))
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: {
+        file: { type: 'string', format: 'binary' },
+        mode: { type: 'string', enum: ['PARTIAL', 'FULL_LIST'], default: 'PARTIAL' },
+      },
+    },
+  })
+  @ApiOperation({ summary: 'آپلود فایل Excel و ساخت پیش‌نمایش ایمپورت' })
+  async upload(
+    @UploadedFile() file: Express.Multer.File,
+    @Body('mode') mode: ImportMode = 'PARTIAL',
+    @CurrentUser() admin: AuthenticatedUser,
+  ) {
+    if (!file?.buffer) throw new BadRequestException('فایل Excel ارسال نشده است');
+    if (!['PARTIAL', 'FULL_LIST'].includes(mode)) {
+      throw new BadRequestException('حالت ایمپورت باید PARTIAL یا FULL_LIST باشد');
+    }
+    const rows = readWorkbookRows(file.buffer);
+    const embeddedImages = storeEmbeddedImages(file.buffer, rows as unknown[][]);
+    const rowsWithImages = rows.map((row, index) => {
+      const urls = embeddedImages.get(index + 1);
+      if (urls?.length && Array.isArray(row)) Object.assign(row, { embeddedImages: urls });
+      return row;
+    });
+    return this.service.createPreview(file.originalname, mode, rowsWithImages, admin.id);
   }
 
   @Post(':batchId/commit')

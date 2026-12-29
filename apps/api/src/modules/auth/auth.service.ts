@@ -25,6 +25,12 @@ export class AuthService {
     return createHash('sha256').update(`${value}:${pepper}`).digest('hex');
   }
 
+  private normalizePhone(phone: string): string {
+    return String(phone ?? '')
+      .replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)))
+      .replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  }
+
   private safeCompareHex(a: string, b: string): boolean {
     const bufA = Buffer.from(a, 'hex');
     const bufB = Buffer.from(b, 'hex');
@@ -33,6 +39,7 @@ export class AuthService {
   }
 
   async requestOtp(phone: string) {
+    phone = this.normalizePhone(phone);
     const ttlSeconds = Number(this.config.get<number>('OTP_EXPIRES_SECONDS', 120));
     const code = randomInt(100000, 1000000).toString();
     const codeHash = this.hashWithPepper(`${phone}:${code}`);
@@ -58,6 +65,8 @@ export class AuthService {
   }
 
   async verifyOtp(phone: string, code: string, meta?: { ip?: string; userAgent?: string }) {
+    phone = this.normalizePhone(phone);
+    code = this.normalizePhone(code);
     const record = await this.prisma.otpCode.findFirst({
       where: { phone, consumedAt: null },
       orderBy: { createdAt: 'desc' },

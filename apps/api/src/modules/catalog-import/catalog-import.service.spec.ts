@@ -34,4 +34,21 @@ describe('CatalogImportService', () => {
     expect(items[0].cashPriceToman).toBe('376000');
     expect(errors).toHaveLength(2);
   });
+
+  it('parses worksheet matrices, Persian digits and attached embedded images', () => {
+    const row: any = ['2001', 'کابل تست', '۱,۲۰۰,۰۰۰ تومان', '۱,۱۰۰,۰۰۰ تومان', 'برند Apple\nطول 2 متر: مناسب شارژ سریع', '', '', '', '۲.۵'];
+    row.embeddedImages = ['/products/excel/2001-6.jpeg'];
+    const { items, errors } = service.parseRows([
+      ['کد محصول', 'نام محصول', 'قیمت چکی', 'قیمت نقدی', 'توضیحات', 'تصویر 1', 'تصویر 2', 'تصویر 3', 'قیمت پایه درهم'],
+      ['دسته‌بندی: کابل', '', '', '', '', '', '', '', ''],
+      row,
+    ]);
+    expect(errors).toHaveLength(0);
+    expect(items).toHaveLength(1);
+    expect(items[0].aedBasePrice).toBe('2.500000');
+    expect(items[0].cashPriceToman).toBe('1100000');
+    expect(items[0].attributes).toEqual({ برند: 'Apple', طول: '2 متر' });
+    expect(items[0].images).toEqual(['/products/excel/2001-6.jpeg']);
+    expect(items[0].features).toContain('مناسب شارژ سریع');
+  });
 });

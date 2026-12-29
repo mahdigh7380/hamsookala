@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="250" height="64" viewBox="0 0 250 64" role="img" aria-labelledby="title desc">
+  <title id="title">لوگوی همسوکالا</title>
+  <desc id="desc">نشان جایگزین همسوکالا</desc>
+  <defs>
+    <linearGradient id="brand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4f5fe6"/>
+      <stop offset="1" stop-color="#16206b"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ff9a55"/>
+      <stop offset="1" stop-color="#ff5e12"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="56" height="56" rx="17" fill="url(#brand)"/>
+  <path d="M17 19h8v10h14V19h8v27h-8V36H25v10h-8V19Z" fill="white"/>
+  <path d="m46 10 2.2 5.8L54 18l-5.8 2.2L46 26l-2.2-5.8L38 18l5.8-2.2L46 10Z" fill="url(#spark)"/>
+  <text x="70" y="30" fill="#16206b" font-family="Arial, sans-serif" font-size="25" font-weight="700" letter-spacing="-1">hamsookala</text>
+  <text x="72" y="51" fill="#5b6580" font-family="Tahoma, Arial, sans-serif" font-size="13">همسوکالا · پخش عمده</text>
+</svg>

@@ -1,4 +1,5 @@
 import { Injectable, ExecutionContext, ForbiddenException } from '@nestjs/common';
+import { isObservable, lastValueFrom } from 'rxjs';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
 import { IS_PUBLIC_KEY, ROLES_KEY, PERMISSIONS_KEY, AuthenticatedUser } from '../decorators/auth.decorators';
@@ -9,13 +10,28 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     super();
   }
 
-  canActivate(context: ExecutionContext) {
+  canActivate(context: ExecutionContext): boolean | Promise<boolean> | import('rxjs').Observable<boolean> {
     const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [
       context.getHandler(),
       context.getClass(),
     ]);
-    if (isPublic) return true;
-    return super.canActivate(context);
+    if (!isPublic) return super.canActivate(context);
+
+    // Public catalog endpoints still need an optional JWT so an approved
+    // customer can receive prices. A missing/invalid token simply means guest;
+    // it must never turn into a public price response.
+    const request = context.switchToHttp().getRequest();
+    if (!request.headers.authorization) return true;
+    const asGuest = () => { request.user = undefined; return true; };
+    try {
+      const result = super.canActivate(context);
+      if (isObservable(result)) {
+        return lastValueFrom(result).then(() => true).catch(asGuest);
+      }
+      return Promise.resolve(result).then(() => true).catch(asGuest);
+    } catch {
+      return asGuest();
+    }
   }
 }
 

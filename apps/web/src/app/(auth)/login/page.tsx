@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { notifyAuthChanged } from '@/lib/auth';
+import { normalizeDigits } from '@/lib/format';
 
 export default function LoginPage() {
   const [phone, setPhone] = useState('');
@@ -54,6 +56,7 @@ export default function LoginPage() {
         localStorage.setItem('hamsookala_access_token', data.accessToken);
         localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
         localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
+        notifyAuthChanged();
       }
       setStep('done');
       const displayName = data.user.fullName || data.user.phone;
@@ -97,7 +100,7 @@ export default function LoginPage() {
                 pattern="09[0-9]{9}"
                 placeholder="09123456789"
                 value={phone}
-                onChange={(e) => setPhone(e.target.value.replace(/\D/g, '').slice(0, 11))}
+                onChange={(e) => setPhone(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 11))}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-left text-sm focus:border-blue-500 focus:outline-none"
                 required
               />
@@ -123,7 +126,7 @@ export default function LoginPage() {
                 dir="ltr"
                 placeholder="123456"
                 value={code}
-                onChange={(e) => setCode(e.target.value)}
+                onChange={(e) => setCode(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 6))}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-lg tracking-widest focus:border-blue-500 focus:outline-none"
                 required
               />

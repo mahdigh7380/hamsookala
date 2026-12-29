@@ -1,15 +1,121 @@
 import {
+  BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
-  ConflictException,
 } from '@nestjs/common';
-import Decimal from 'decimal.js';
+import { PriceLevel } from '@hamsookala/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { PricingEngineService } from '../pricing/pricing-engine.service';
 import { ExchangeRateService } from '../exchange-rate/exchange-rate.service';
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
-import { PriceLevel, RoleCode } from '@hamsookala/shared';
 import { CreateProductDto, UpdateProductDto } from './dto/product.dto';
+
+export interface CatalogQuery {
+  search?: string;
+  categoryId?: string;
+  categorySlug?: string;
+  cat?: string;
+  category?: string;
+  attribute?: string;
+  value?: string;
+  brand?: string;
+  inStock?: string | boolean;
+  page?: number | string;
+  limit?: number | string;
+  sort?: string;
+}
+
+export interface CategoryInput {
+  name: string;
+  slug?: string;
+  parentId?: string | null;
+  description?: string;
+  imageUrl?: string;
+  sortOrder?: number;
+}
+
+type ProductRecord = any;
+type CategoryRecord = any;
+
+const PRICE_FIELDS = new Set([
+  'aedBasePrice',
+  'cashPriceToman',
+  'chequePriceToman',
+  'priceToman',
+  'قیمت',
+  'قیمت نقدی',
+  'قیمت چکی',
+  'قیمت پایه درهم',
+  'قیمت پایه',
+  'نرخ درهم',
+  'price',
+  'aed',
+]);
+
+function slugify(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9\u0600-\u06ff]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 100) || `product-${Date.now()}`;
+}
+
+function asObject(value: unknown): Record<string, string> {
+  if (!value) return {};
+  let parsed = value;
+  if (typeof value === 'string') {
+    try {
+      parsed = JSON.parse(value);
+    } catch {
+      return {};
+    }
+  }
+  if (Array.isArray(parsed)) {
+    return Object.fromEntries(
+      parsed
+        .map((item: any) => [String(item?.key ?? item?.name ?? ''), String(item?.value ?? '')])
+        .filter(([key, value]) => key && value),
+    );
+  }
+  if (typeof parsed !== 'object') return {};
+  return Object.fromEntries(
+    Object.entries(parsed as Record<string, unknown>)
+      .filter(([key, value]) => key && value !== null && value !== undefined && !PRICE_FIELDS.has(key))
+      .map(([key, value]) => [key, String(value)]),
+  );
+}
+
+function asArray(value: unknown): any[] {
+  if (!value) return [];
+  if (Array.isArray(value)) return value;
+  if (typeof value === 'string') {
+    try {
+      const parsed = JSON.parse(value);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+const PRIVATE_PRICE_KEY = /aedbaseprice|exchangerate|basecashpricetoman|basechequepricetoman|pricetoman|cashpricetoman|chequepricetoman|price|aed|قیمت|درهم/i;
+
+function scrubPublicValue(value: unknown, allowed: boolean, key = ''): unknown {
+  if (PRIVATE_PRICE_KEY.test(key) && (!allowed || /aedbaseprice|exchangerate|basecash|basecheque/i.test(key))) return undefined;
+  if (Array.isArray(value)) return value.map((item) => scrubPublicValue(item, allowed)).filter((item) => item !== undefined);
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value as Record<string, unknown>)
+      .map(([childKey, childValue]) => [childKey, scrubPublicValue(childValue, allowed, childKey)] as const)
+      .filter(([, childValue]) => childValue !== undefined));
+  }
+  if (!allowed && typeof value === 'string') {
+    return value.replace(/(?:\d[\d,.]*\s*(?:تومان|درهم)|(?:تومان|درهم)\s*\d[\d,.]*)/gi, '[قیمت مخفی]');
+  }
+  return value;
+}
 
 @Injectable()
 export class ProductsService {
@@ -19,99 +125,308 @@ export class ProductsService {
     private readonly exchangeRate: ExchangeRateService,
   ) {}
 
-  async listForCustomer(
-    user: AuthenticatedUser | undefined,
-    search?: string,
-    categoryId?: string,
-  ) {
-    const canSeePrices =
-      Boolean(user) &&
-      (user!.role !== RoleCode.CUSTOMER || user!.status === 'APPROVED');
+  private canSeePrices(user?: AuthenticatedUser): boolean {
+    // A registered account alone is not enough: the sales team must approve it.
+    return Boolean(user && user.status === 'APPROVED');
+  }
 
-    const where: any = {
-      deletedAt: null,
-      isActive: true,
+  private async rateFor(user?: AuthenticatedUser) {
+    return this.canSeePrices(user) ? this.exchangeRate.getCurrentRate() : null;
+  }
+
+  private serializeProduct(product: ProductRecord, user?: AuthenticatedUser, rateInfo?: any) {
+    const canSeePrices = this.canSeePrices(user);
+    const attributes = asObject(product.attributes);
+    const level = (user?.priceLevel as PriceLevel) || PriceLevel.LEVEL_3;
+    let prices: any = {
+      pricesVisible: false,
+      priceLoginRequired: true,
+      currency: 'TOMAN',
     };
-    if (categoryId) where.categoryId = categoryId;
-    if (search) {
-      where.OR = [
-        { sku: { contains: search, mode: 'insensitive' } },
-        { name: { contains: search, mode: 'insensitive' } },
-      ];
+
+    if (canSeePrices) {
+      if (rateInfo?.rate && product.aedBasePrice) {
+        const calculated = this.pricing.calculateForCustomer(
+          product.aedBasePrice.toString(),
+          rateInfo.rate,
+          level,
+        );
+        prices = {
+          pricesVisible: true,
+          priceLoginRequired: false,
+          cashPriceToman: Number(calculated.cashPriceToman),
+          chequePriceToman: Number(calculated.chequePriceToman),
+          currency: calculated.currency,
+          priceLevel: calculated.priceLevel,
+        };
+      } else if (product.cashPriceToman !== null || product.chequePriceToman !== null) {
+        // Excel may contain explicit customer prices. They are still never sent
+        // to guests or pending accounts.
+        prices = {
+          pricesVisible: true,
+          priceLoginRequired: false,
+          cashPriceToman: product.cashPriceToman === null ? null : Number(product.cashPriceToman),
+          chequePriceToman: product.chequePriceToman === null ? null : Number(product.chequePriceToman),
+          currency: 'TOMAN',
+          priceLevel: level,
+        };
+      }
+    }
+
+    const safeAttributes = scrubPublicValue(attributes, canSeePrices) as Record<string, string>;
+    const safeDescription = scrubPublicValue(product.description, canSeePrices) as string | null;
+    const safeFeatures = scrubPublicValue(asArray(product.features).map((feature: any) =>
+      typeof feature === 'string' ? feature : String(feature?.value ?? feature?.name ?? ''),
+    ).filter(Boolean), canSeePrices) as string[];
+    const variants = (scrubPublicValue(asArray(product.variants), canSeePrices) as any[]).map((variant: any) => {
+      if (!canSeePrices) {
+        for (const key of ['priceToman', 'cashPriceToman', 'chequePriceToman', 'aedBasePrice']) delete variant[key];
+      }
+      return variant;
+    });
+
+    return {
+      id: product.id,
+      sku: product.sku,
+      slug: product.slug || product.sku,
+      name: scrubPublicValue(product.name, canSeePrices) as string,
+      description: safeDescription,
+      category: product.category
+        ? {
+            id: product.category.id,
+            name: product.category.name,
+            slug: product.category.slug,
+            parentId: product.category.parentId || null,
+          }
+        : null,
+      images: (product.images || []).map((image: any) => image.url),
+      stockQuantity: product.stockQuantity,
+      isAvailable: product.isAvailable,
+      isFeatured: Boolean(product.isFeatured),
+      brand: scrubPublicValue(product.brand || attributes['برند'] || null, canSeePrices) as string | null,
+      model: scrubPublicValue(product.model || attributes['مدل'] || null, canSeePrices) as string | null,
+      weightGrams: product.weightGrams === null || product.weightGrams === undefined
+        ? null
+        : Number(product.weightGrams),
+      attributes: safeAttributes,
+      features: safeFeatures,
+      variants,
+      createdAt: product.createdAt,
+      ...prices,
+    };
+  }
+
+  private async allActiveProducts(categoryIds?: string[]): Promise<ProductRecord[]> {
+    const where: any = { deletedAt: null, isActive: true };
+    if (categoryIds?.length) where.categoryId = { in: categoryIds };
+    return this.prisma.product.findMany({
+      where,
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async listCatalog(user: AuthenticatedUser | undefined, query: CatalogQuery = {}) {
+    const categories: CategoryRecord[] = await this.prisma.category.findMany({
+      where: { isActive: true },
+      orderBy: { sortOrder: 'asc' },
+    });
+    const categoryBySlug = new Map(categories.map((category) => [category.slug, category]));
+    const requestedCategorySlug = query.categorySlug || query.cat || query.category;
+    const requestedCategory = requestedCategorySlug
+      ? categoryBySlug.get(requestedCategorySlug)
+      : categories.find((category) => category.id === query.categoryId);
+    const categoryIds = new Set<string>();
+    if (requestedCategory) {
+      // Include every descendant, not only direct children. Category editing
+      // supports arbitrary depth, so filtering must follow the same hierarchy.
+      const childrenByParent = new Map<string, string[]>();
+      for (const category of categories) {
+        if (!category.parentId) continue;
+        const siblings = childrenByParent.get(category.parentId) || [];
+        siblings.push(category.id);
+        childrenByParent.set(category.parentId, siblings);
+      }
+      const pending = [requestedCategory.id];
+      const visited = new Set<string>();
+      while (pending.length) {
+        const categoryId = pending.pop()!;
+        if (visited.has(categoryId)) continue;
+        visited.add(categoryId);
+        categoryIds.add(categoryId);
+        pending.push(...(childrenByParent.get(categoryId) || []));
+      }
+    } else if (requestedCategorySlug || query.categoryId) {
+      categoryIds.add('__invalid_category__');
     }
 
     const [products, rateInfo] = await Promise.all([
-      this.prisma.product.findMany({
-        where,
-        include: { category: true, images: { orderBy: { sortOrder: 'asc' } } },
-        orderBy: { name: 'asc' },
-      }),
-      this.exchangeRate.getCurrentRate(),
+      this.allActiveProducts(),
+      this.rateFor(user),
     ]);
 
-    const level = (user?.priceLevel as PriceLevel) || PriceLevel.LEVEL_3;
+    const normalizedSearch = query.search?.trim().toLocaleLowerCase('fa') || '';
+    const normalizedBrand = query.brand?.trim().toLocaleLowerCase('fa') || '';
+    const attributeKey = query.attribute?.trim();
+    const attributeValue = query.value?.trim().toLocaleLowerCase('fa') || '';
+    const inStock = query.inStock === true || query.inStock === 'true';
 
-    return products.map((p: any) => {
-      const base = {
-        id: p.id,
-        sku: p.sku,
-        name: p.name,
-        description: p.description,
-        category: p.category ? { id: p.category.id, name: p.category.name } : null,
-        images: p.images.map((img: any) => img.url),
-        stockQuantity: p.stockQuantity,
-        isAvailable: p.isAvailable,
-        updatedAt: p.updatedAt,
-      };
-
-      if (!canSeePrices || !rateInfo) {
-        return {
-          ...base,
-          pricesVisible: false,
-          chequePriceToman: null,
-          cashPriceToman: null,
-        };
+    let filtered = products.filter((product) => {
+      if (categoryIds.size && !categoryIds.has(product.categoryId)) return false;
+      const view: any = this.serializeProduct(product, user, rateInfo);
+      const searchable = [
+        product.sku,
+        product.name,
+        product.description,
+        product.brand,
+        product.model,
+        ...Object.entries(asObject(product.attributes)).flat(),
+      ].join(' ').toLocaleLowerCase('fa');
+      if (normalizedSearch && !searchable.includes(normalizedSearch)) return false;
+      if (normalizedBrand) {
+        const brand = String(view.brand || '').toLocaleLowerCase('fa');
+        if (brand !== normalizedBrand) return false;
       }
-
-      const calculated = this.pricing.calculateForCustomer(
-        p.aedBasePrice.toString(),
-        rateInfo.rate,
-        level,
-      );
-
-      return {
-        ...base,
-        pricesVisible: true,
-        chequePriceToman: calculated.chequePriceToman,
-        cashPriceToman: calculated.cashPriceToman,
-        currency: calculated.currency,
-      };
+      if (attributeKey) {
+        const attributes = asObject(product.attributes);
+        const actual = attributes[attributeKey];
+        if (!actual || (attributeValue && !actual.toLocaleLowerCase('fa').includes(attributeValue))) {
+          return false;
+        }
+      }
+      if (inStock && (product.stockQuantity === null || product.stockQuantity === undefined || product.stockQuantity <= 0)) {
+        return false;
+      }
+      return true;
     });
+
+    const sort = query.sort || 'newest';
+    filtered = [...filtered].sort((a, b) => {
+      if (sort === 'name') return a.name.localeCompare(b.name, 'fa');
+      if (sort === 'sku') return a.sku.localeCompare(b.sku, 'fa', { numeric: true });
+      if (sort === 'featured') return Number(b.isFeatured) - Number(a.isFeatured);
+      return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+    });
+
+    const page = Math.max(1, Number(query.page) || 1);
+    const limit = Math.min(100, Math.max(1, Number(query.limit) || 24));
+    const total = filtered.length;
+    const items = filtered.slice((page - 1) * limit, page * limit)
+      .map((product) => this.serializeProduct(product, user, rateInfo));
+
+    const filterMap = new Map<string, Map<string, number>>();
+    for (const product of products) {
+      const safeAttributes = scrubPublicValue(asObject(product.attributes), this.canSeePrices(user)) as Record<string, string>;
+      for (const [key, value] of Object.entries(safeAttributes)) {
+        if (!filterMap.has(key)) filterMap.set(key, new Map());
+        const values = filterMap.get(key)!;
+        values.set(value, (values.get(value) || 0) + 1);
+      }
+    }
+    const filters = Array.from(filterMap.entries()).map(([key, values]) => ({
+      key,
+      values: Array.from(values.entries())
+        .map(([value, count]) => ({ value, count }))
+        .sort((a, b) => b.count - a.count || a.value.localeCompare(b.value, 'fa'))
+        .slice(0, 100),
+    })).sort((a, b) => a.key.localeCompare(b.key, 'fa'));
+
+    return {
+      items,
+      total,
+      page,
+      limit,
+      totalPages: Math.max(1, Math.ceil(total / limit)),
+      filters,
+      categories: categories.map((category) => ({
+        id: category.id,
+        name: scrubPublicValue(category.name, this.canSeePrices(user)) as string,
+        slug: category.slug,
+        parentId: category.parentId || null,
+        description: scrubPublicValue(category.description, this.canSeePrices(user)) as string | null,
+        imageUrl: category.imageUrl,
+        productCount: products.filter((product) => product.categoryId === category.id).length,
+      })),
+    };
+  }
+
+  // Backwards-compatible endpoint used by the existing customer dashboard.
+  async listForCustomer(user: AuthenticatedUser | undefined, search?: string, categoryId?: string) {
+    const items: any[] = [];
+    let page = 1;
+    let total = 0;
+    do {
+      const result = await this.listCatalog(user, { search, categoryId, limit: 100, page });
+      if (!result.items.length) break;
+      items.push(...result.items);
+      total = result.total;
+      page += 1;
+    } while (items.length < total);
+    return items;
+  }
+
+  async listAdmin() {
+    return this.prisma.product.findMany({
+      where: { deletedAt: null },
+      include: { category: true, images: { orderBy: { sortOrder: 'asc' } } },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  async getProduct(identifier: string, user?: AuthenticatedUser) {
+    const product = await this.prisma.product.findFirst({
+      where: {
+        deletedAt: null,
+        isActive: true,
+        OR: [{ slug: identifier }, { sku: identifier }, { id: identifier }],
+      },
+      include: {
+        category: true,
+        images: { orderBy: { sortOrder: 'asc' } },
+      },
+    });
+    if (!product) return null;
+    const rateInfo = await this.rateFor(user);
+    return this.serializeProduct(product, user, rateInfo);
   }
 
   async create(dto: CreateProductDto, adminId: string) {
     const existing = await this.prisma.product.findUnique({ where: { sku: dto.sku } });
-    if (existing) {
-      throw new ConflictException(`کد کالا (SKU) تکراری است: ${dto.sku}`);
-    }
-
-    const aed = new Decimal(dto.aedBasePrice);
+    if (existing) throw new ConflictException(`کد کالا (SKU) تکراری است: ${dto.sku}`);
+    const slug = slugify(dto.sku);
     return this.prisma.$transaction(async (tx: any) => {
       const product = await tx.product.create({
         data: {
           sku: dto.sku.trim(),
+          slug,
           name: dto.name.trim(),
           description: dto.description,
           categoryId: dto.categoryId,
-          aedBasePrice: aed.toFixed(6),
+          aedBasePrice: dto.aedBasePrice,
           stockQuantity: dto.stockQuantity,
           isActive: dto.isActive ?? true,
-        },
+          attributes: dto.attributes ?? {},
+          features: dto.features ?? [],
+          variants: dto.variants ?? [],
+          brand: dto.brand,
+          model: dto.model,
+          weightGrams: dto.weightGrams,
+          isFeatured: dto.isFeatured ?? false,
+          sortOrder: dto.sortOrder ?? 0,
+        } as any,
       });
+      if (dto.images?.length) {
+        await tx.productImage.createMany({
+          data: dto.images.map((url, sortOrder) => ({ productId: product.id, url, sortOrder })),
+        });
+      }
       await tx.productPriceHistory.create({
         data: {
           productId: product.id,
-          newAedPrice: aed.toFixed(6),
+          newAedPrice: dto.aedBasePrice,
           source: 'MANUAL',
           changedById: adminId,
         },
@@ -122,10 +437,7 @@ export class ProductsService {
 
   async update(id: string, dto: UpdateProductDto, adminId: string) {
     const existing = await this.prisma.product.findUnique({ where: { id } });
-    if (!existing || existing.deletedAt) {
-      throw new NotFoundException('محصول مورد نظر یافت نشد');
-    }
-
+    if (!existing || existing.deletedAt) throw new NotFoundException('محصول مورد نظر یافت نشد');
     return this.prisma.$transaction(async (tx: any) => {
       const updated = await tx.product.update({
         where: { id },
@@ -133,30 +445,39 @@ export class ProductsService {
           name: dto.name,
           description: dto.description,
           categoryId: dto.categoryId,
-          aedBasePrice: dto.aedBasePrice
-            ? new Decimal(dto.aedBasePrice).toFixed(6)
-            : undefined,
+          aedBasePrice: dto.aedBasePrice,
           stockQuantity: dto.stockQuantity,
           isActive: dto.isActive,
           isAvailable: dto.isAvailable,
-        },
+          attributes: dto.attributes,
+          features: dto.features,
+          variants: dto.variants,
+          brand: dto.brand,
+          model: dto.model,
+          weightGrams: dto.weightGrams,
+          isFeatured: dto.isFeatured,
+          sortOrder: dto.sortOrder,
+        } as any,
       });
-
-      if (
-        dto.aedBasePrice &&
-        !new Decimal(dto.aedBasePrice).eq(existing.aedBasePrice.toString())
-      ) {
+      if (dto.images) {
+        await tx.productImage.deleteMany({ where: { productId: id } });
+        if (dto.images.length) {
+          await tx.productImage.createMany({
+            data: dto.images.map((url, sortOrder) => ({ productId: id, url, sortOrder })),
+          });
+        }
+      }
+      if (dto.aedBasePrice && existing.aedBasePrice.toString() !== dto.aedBasePrice) {
         await tx.productPriceHistory.create({
           data: {
             productId: id,
             oldAedPrice: existing.aedBasePrice,
-            newAedPrice: new Decimal(dto.aedBasePrice).toFixed(6),
+            newAedPrice: dto.aedBasePrice,
             source: 'MANUAL',
             changedById: adminId,
           },
         });
       }
-
       return updated;
     });
   }
@@ -167,6 +488,85 @@ export class ProductsService {
     return this.prisma.product.update({
       where: { id },
       data: { isActive: false, isAvailable: false, deletedAt: new Date() },
+    });
+  }
+
+  async listCategories() {
+    const [categories, products] = await Promise.all([
+      this.prisma.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }),
+      this.prisma.product.findMany({
+        where: { deletedAt: null, isActive: true },
+        select: { categoryId: true },
+      }),
+    ]);
+    return categories.map((category: CategoryRecord) => ({
+      id: category.id,
+      name: scrubPublicValue(category.name, false) as string,
+      slug: category.slug,
+      parentId: category.parentId || null,
+      description: scrubPublicValue(category.description, false) as string | null,
+      imageUrl: category.imageUrl,
+      sortOrder: category.sortOrder,
+      productCount: products.filter((product: any) => product.categoryId === category.id).length,
+      children: categories
+        .filter((child: CategoryRecord) => child.parentId === category.id)
+        .map((child: CategoryRecord) => child.slug),
+    }));
+  }
+
+  async createCategory(dto: CategoryInput, adminId: string) {
+    const name = dto.name?.trim();
+    if (!name) throw new BadRequestException('نام دسته‌بندی الزامی است');
+    const slug = slugify(dto.slug || name);
+    const existing = await this.prisma.category.findFirst({ where: { OR: [{ name }, { slug }] } });
+    if (existing) throw new ConflictException('نام یا slug دسته‌بندی تکراری است');
+    if (dto.parentId) {
+      const parent = await this.prisma.category.findUnique({ where: { id: dto.parentId } });
+      if (!parent) throw new BadRequestException('دسته والد یافت نشد');
+    }
+    return this.prisma.category.create({
+      data: {
+        name,
+        slug,
+        parentId: dto.parentId || null,
+        description: dto.description,
+        imageUrl: dto.imageUrl,
+        sortOrder: dto.sortOrder ?? 0,
+      } as any,
+    });
+  }
+
+  async updateCategory(id: string, dto: Partial<CategoryInput>) {
+    const existing = await this.prisma.category.findUnique({ where: { id } });
+    if (!existing) throw new NotFoundException('دسته‌بندی یافت نشد');
+    if (dto.parentId === id) throw new BadRequestException('دسته نمی‌تواند والد خودش باشد');
+    if (dto.parentId) {
+      const allCategories = await this.prisma.category.findMany({ select: { id: true, parentId: true } });
+      const visited = new Set<string>([id]);
+      let current = allCategories.find((category: any) => category.id === dto.parentId);
+      if (!current) throw new BadRequestException('دسته والد یافت نشد');
+      while (current) {
+        if (visited.has(current.id)) throw new BadRequestException('ایجاد چرخه در hierarchy دسته‌ها مجاز نیست');
+        visited.add(current.id);
+        current = allCategories.find((category: any) => category.id === current.parentId);
+      }
+    }
+    if (dto.name || dto.slug) {
+      const duplicate = await this.prisma.category.findFirst({
+        where: { id: { not: id }, OR: [...(dto.name ? [{ name: dto.name }] : []), ...(dto.slug ? [{ slug: slugify(dto.slug) }] : [])] },
+      });
+      if (duplicate) throw new ConflictException('نام یا slug دسته‌بندی تکراری است');
+    }
+    return this.prisma.category.update({
+      where: { id },
+      data: {
+        name: dto.name,
+        slug: dto.slug ? slugify(dto.slug) : undefined,
+        parentId: dto.parentId === undefined ? undefined : dto.parentId || null,
+        description: dto.description,
+        imageUrl: dto.imageUrl,
+        sortOrder: dto.sortOrder,
+      } as any,
     });
   }
 }
