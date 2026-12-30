@@ -548,7 +548,8 @@ export class ProductsService {
       while (current) {
         if (visited.has(current.id)) throw new BadRequestException('ایجاد چرخه در hierarchy دسته‌ها مجاز نیست');
         visited.add(current.id);
-        current = allCategories.find((category: any) => category.id === current.parentId);
+        const parentId = current.parentId;
+        current = allCategories.find((category: any) => category.id === parentId);
       }
     }
     if (dto.name || dto.slug) {
