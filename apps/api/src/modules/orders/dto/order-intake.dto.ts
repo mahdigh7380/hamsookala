@@ -95,6 +95,12 @@ export class CreateOrderIntakeDto {
   @MaxLength(80)
   city?: string;
 
+  @ApiPropertyOptional({ example: '1234567890' })
+  @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  postalCode?: string;
+
   @ApiPropertyOptional({ example: 'تهران، خیابان نمونه، پلاک ۱۲' })
   @IsOptional()
   @IsString()

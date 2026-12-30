@@ -313,6 +313,7 @@ model CatalogImportBatch {
   errorCount    Int      @default(0)
   errors        Json?
   previewData   Json?
+  categories    Json?
   uploadedById  String?
   createdAt     DateTime @default(now())
   committedAt   DateTime?
@@ -423,6 +424,17 @@ model Order {
   revisionNumber            Int         @default(1)
   customerConfirmedRevision Int         @default(1)
   notes                     String?
+  fullName                  String?
+  shopName                  String?
+  phone                     String?
+  province                  String?
+  city                      String?
+  address                   String?
+  postalCode                String?
+  shippingMethod            String?     @default("POST")
+  trackingCode              String?
+  shippedAt                 DateTime?
+  deliveryConfirmedAt       DateTime?
   createdAt                 DateTime    @default(now())
   updatedAt                 DateTime    @updatedAt
   items                     OrderItem[]
@@ -438,6 +450,8 @@ model OrderItem {
   productId      String
   sku            String
   name           String
+  variantId      String?
+  variantLabel   String?
   quantity       Int
   unitPriceToman Decimal  @db.Decimal(18, 0)
   lineTotalToman Decimal  @db.Decimal(18, 0)
@@ -475,6 +489,7 @@ model Payment {
   invoiceId   String
   method      String   // WALLET | CARD_TO_CARD | CHEQUE_PAPER | CHEQUE_DIGITAL | COMBINED
   amountToman Decimal  @db.Decimal(18, 0)
+  cashAmountToman Decimal? @db.Decimal(18, 0)
   receiptUrl  String?
   status      String   @default("PENDING") // PENDING | VERIFIED | REJECTED
   verifiedById String?
@@ -515,13 +530,14 @@ model OrderInquiry {
   fullName  String?
   shopName  String?
   phone     String
-  province  String?
-  city      String?
-  address   String?
-  notes     String?
-  items     Json
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  province   String?
+  city       String?
+  postalCode String?
+  address    String?
+  notes      String?
+  items      Json
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
   @@index([status, createdAt])
   @@index([phone, createdAt])

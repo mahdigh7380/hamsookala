@@ -5,12 +5,18 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useSiteConfig } from '@/lib/use-site-config';
 import { Icon } from './icons';
-import { phoneHref } from '@/lib/format';
+import { phoneHref, formatNumber } from '@/lib/format';
+import { useCart } from '@/lib/cart';
 
 export function SiteHeader() {
   const siteConfig = useSiteConfig();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const { count } = useCart();
+  const navItems = [...siteConfig.nav].sort((a, b) => {
+    const rank = (href: string) => href === '/shop' ? 0 : href === '/glass' ? 2 : href === '/' ? -1 : 1;
+    return rank(a.href) - rank(b.href);
+  });
 
   useEffect(() => setOpen(false), [pathname]);
 
@@ -52,7 +58,7 @@ export function SiteHeader() {
           </Link>
 
           <nav className="hidden items-center gap-1 xl:flex" aria-label="منوی اصلی">
-            {siteConfig.nav.map((item) => (
+            {navItems.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
@@ -68,9 +74,10 @@ export function SiteHeader() {
           </nav>
 
           <div className="flex items-center gap-2">
-            <Link href="/glass#order" className="btn-outline hidden !px-4 !py-2.5 sm:inline-flex">
+            <Link href="/cart" className="btn-outline relative hidden !px-4 !py-2.5 sm:inline-flex" aria-label={`سبد سفارش، ${formatNumber(count)} کالا`}>
               <Icon name="cart" className="h-4 w-4" />
               سبد سفارش
+              {count > 0 && <span className="absolute -left-2 -top-2 flex min-h-5 min-w-5 items-center justify-center rounded-full bg-accent-500 px-1 text-[10px] font-black text-white">{formatNumber(count)}</span>}
             </Link>
             <Link href="/glass" className="btn-accent hidden !px-4 !py-2.5 md:inline-flex">
               <Icon name="sparkles" className="h-4 w-4" />
@@ -91,7 +98,7 @@ export function SiteHeader() {
         {open && (
           <div className="border-t border-slate-100 bg-white xl:hidden">
             <nav className="container-page grid gap-1 py-4" aria-label="منوی موبایل">
-              {siteConfig.nav.map((item) => (
+              {navItems.map((item) => (
                 <Link
                   key={item.href}
                   href={item.href}
@@ -103,7 +110,7 @@ export function SiteHeader() {
                 </Link>
               ))}
               <div className="mt-2 grid grid-cols-2 gap-2">
-                <Link href="/glass#order" className="btn-outline !py-2.5">سبد سفارش</Link>
+                <Link href="/cart" className="btn-outline !py-2.5">سبد سفارش ({formatNumber(count)})</Link>
                 <Link href="/login" className="btn-primary !py-2.5">ورود همکاران</Link>
               </div>
             </nav>

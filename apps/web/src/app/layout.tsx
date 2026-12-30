@@ -10,6 +10,7 @@ import { SiteShell } from '@/components/site-shell';
 import type { SiteConfig } from '@/content/site';
 import { getSiteConfig } from '@/lib/site-config';
 import { SiteConfigProvider } from '@/lib/use-site-config';
+import { CartProvider } from '@/lib/cart';
 
 export async function generateMetadata(): Promise<Metadata> {
   const siteConfig = await getSiteConfig();
@@ -82,7 +83,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang="fa" dir="rtl">
       <body className="min-h-screen antialiased">
         <SiteConfigProvider initialConfig={config}>
-          <SiteShell>{children}</SiteShell>
+          <CartProvider>
+            <SiteShell>{children}</SiteShell>
+          </CartProvider>
         </SiteConfigProvider>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(makeOrganizationJsonLd(config)).replace(/</g, '\\u003c') }} />
       </body>

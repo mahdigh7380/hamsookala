@@ -37,6 +37,7 @@ export class OrderIntakeService {
         phone: dto.phone,
         province: dto.province?.trim() || null,
         city: dto.city?.trim() || null,
+        postalCode: dto.postalCode?.trim() || null,
         address: dto.address?.trim() || null,
         notes: dto.notes?.trim() || null,
         items,
