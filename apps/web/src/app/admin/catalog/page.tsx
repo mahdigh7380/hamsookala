@@ -16,7 +16,7 @@ type PreviewRow = {
   aedBasePrice?: string; cashPriceToman?: string | null; chequePriceToman?: string | null;
   images?: string[];
 };
-type Batch = { id: string; status: string; addedCount: number; updatedCount: number; disabledCount: number; errorCount: number; errors?: Array<{ rowNumber: number; message: string }>; previewData?: PreviewRow[] };
+type Batch = { id: string; status: string; addedCount: number; updatedCount: number; disabledCount: number; errorCount: number; errors?: Array<{ rowNumber: number; message: string }>; previewData?: PreviewRow[]; categories?: Array<{ name: string; sortOrder: number }> };
 
 export default function AdminCatalogPage() {
   const [token, setToken] = useState('');
@@ -141,7 +141,7 @@ export default function AdminCatalogPage() {
       {message && <div role="status" className="rounded-xl bg-emerald-50 p-4 text-sm text-emerald-700">{message}</div>}
 
       <section className="rounded-2xl border border-slate-200 bg-white p-6"><div className="flex flex-wrap items-end justify-between gap-4"><div><h2 className="text-lg font-extrabold text-ink">ایمپورت فایل Excel</h2><p className="mt-2 text-xs leading-6 text-muted">فایل price_list.xlsx را آپلود کنید. ابتدا پیش‌نمایش می‌گیرد و با تایید شما در تراکنش اتمیک اعمال می‌شود.</p></div><Link href="/admin/catalog" className="text-xs text-slate-400">فایل نمونه: price_list.xlsx در ریشه پروژه</Link></div>
-        <form onSubmit={uploadExcel} className="mt-5 grid gap-3 md:grid-cols-[1fr_180px_auto]"><input type="file" accept=".xlsx,.xls" onChange={(event) => setFile(event.target.files?.[0] || null)} className="input" /><select value={mode} onChange={(event) => setMode(event.target.value)} className="input"><option value="PARTIAL">افزودن/به‌روزرسانی ردیف‌های فایل</option><option value="FULL_LIST">هماهنگ‌سازی کامل لیست</option></select><button disabled={busy} className="btn-primary">{busy ? 'در حال پردازش…' : 'ساخت پیش‌نمایش'}</button></form>
+        <form onSubmit={uploadExcel} className="mt-5 grid gap-3 md:grid-cols-[1fr_180px_auto]"><input type="file" accept=".xlsx,.xls" onChange={(event) => setFile(event.target.files?.[0] || null)} className="input" /><select value={mode} onChange={(event) => setMode(event.target.value)} className="input"><option value="PARTIAL">افزودن/به‌روزرسانی ردیف‌های فایل</option><option value="FULL_LIST">هماهنگ‌سازی لوازم جانبی (گلس حفظ می‌شود)</option></select><button disabled={busy} className="btn-primary">{busy ? 'در حال پردازش…' : 'ساخت پیش‌نمایش'}</button></form>
         {batch && <div className="mt-5 rounded-xl border border-brand-100 bg-brand-50 p-5">
           <div className="flex flex-wrap gap-5 text-sm">
             <span>جدید: <strong>{batch.addedCount}</strong></span>
@@ -149,20 +149,23 @@ export default function AdminCatalogPage() {
             <span>غیرفعال‌سازی: <strong>{batch.disabledCount}</strong></span>
             <span>خطا: <strong className={batch.errorCount ? 'text-red-600' : ''}>{batch.errorCount}</strong></span>
           </div>
-          {batch.errors && batch.errors.length > 0 && <ul className="mt-3 max-h-48 overflow-auto text-xs text-red-700">{batch.errors.slice(0, 30).map((item, index) => <li key={index}>ردیف {item.rowNumber}: {item.message}</li>)}</ul>}
+          {batch.categories && batch.categories.length > 0 && <div className="mt-4"><p className="text-xs font-bold text-slate-600">دسته‌های شناسایی‌شده ({batch.categories.length}):</p><div className="mt-2 flex flex-wrap gap-2">{batch.categories.map((category) => <span key={category.name} className="rounded-full bg-white px-3 py-1 text-[11px] text-brand-700">{category.name} · {batch.previewData?.filter((item) => item.categoryName === category.name).length || 0} محصول</span>)}</div></div>}
+          {batch.errors && batch.errors.length > 0 && <><p className="mt-3 text-xs font-bold text-red-700">اعمال تغییرات تا رفع خطاها متوقف است.</p><ul className="mt-3 max-h-48 overflow-auto text-xs text-red-700">{batch.errors.map((item, index) => <li key={index}>ردیف {item.rowNumber}: {item.message}</li>)}</ul></>}
           {batch.previewData && batch.previewData.length > 0 && <div className="mt-5">
             <h3 className="text-sm font-extrabold text-ink">پیش‌نمایش ردیف‌های قابل اعمال</h3>
-            <p className="mt-1 text-xs text-muted">تا {Math.min(batch.previewData.length, 100)} ردیف از {batch.previewData.length} ردیف معتبر نمایش داده می‌شود.</p>
+            <p className="mt-1 text-xs text-muted">تمام {batch.previewData.length} ردیف معتبر در این پیش‌نمایش نمایش داده می‌شود.</p>
             <div className="mt-3 max-h-80 overflow-auto rounded-xl border border-brand-100 bg-white">
               <table className="w-full text-right text-xs">
                 <thead className="sticky top-0 bg-slate-50 text-slate-500"><tr><th className="p-3">ردیف</th><th className="p-3">SKU</th><th className="p-3">نام</th><th className="p-3">دسته</th><th className="p-3">پایه درهم</th><th className="p-3">نقدی / چکی</th><th className="p-3">تصاویر</th></tr></thead>
-                <tbody>{batch.previewData.slice(0, 100).map((item) => <tr key={`${item.rowNumber}-${item.sku}`} className="border-t border-slate-100"><td className="p-3 text-slate-400">{item.rowNumber}</td><td className="p-3 font-bold" dir="ltr">{item.sku}</td><td className="p-3 text-ink">{item.name}</td><td className="p-3 text-muted">{item.categoryName || '—'}</td><td className="p-3" dir="ltr">{item.aedBasePrice || '—'}</td><td className="p-3 text-muted">{item.cashPriceToman || '—'} / {item.chequePriceToman || '—'}</td><td className="p-3 text-muted">{item.images?.length || 0}</td></tr>)}</tbody>
+                <tbody>{batch.previewData.map((item) => <tr key={`${item.rowNumber}-${item.sku}`} className="border-t border-slate-100"><td className="p-3 text-slate-400">{item.rowNumber}</td><td className="p-3 font-bold" dir="ltr">{item.sku}</td><td className="p-3 text-ink">{item.name}</td><td className="p-3 text-muted">{item.categoryName || '—'}</td><td className="p-3" dir="ltr">{item.aedBasePrice || '—'}</td><td className="p-3 text-muted">{item.cashPriceToman || '—'} / {item.chequePriceToman || '—'}</td><td className="p-3 text-muted">{item.images?.length || 0}</td></tr>)}</tbody>
               </table>
             </div>
           </div>}
-          <button onClick={commit} disabled={busy || batch.status !== 'PREVIEW'} className="btn-primary mt-4">تایید و اعمال تغییرات</button>
+          <button onClick={commit} disabled={busy || batch.status !== 'PREVIEW' || batch.errorCount > 0 || !batch.previewData?.length} className="btn-primary mt-4 disabled:opacity-50">تایید و اعمال تغییرات</button>
         </div>}
       </section>
+
+      <section className="rounded-2xl border border-brand-100 bg-brand-50/50 p-6"><h2 className="text-lg font-extrabold text-ink">راهنمای آپلود انواع گلس، جنس و برند</h2><ol className="mt-3 list-decimal space-y-2 pr-5 text-xs leading-6 text-slate-600"><li>فایل <strong>price_list.xlsx</strong> مخصوص لوازم جانبی را در همین بخش آپلود کنید و پس از بررسی ۱۳ دسته و ردیف‌ها، تغییرات را تأیید کنید.</li><li>برای گلس، از <Link href="/admin/content" className="font-bold text-brand-700 underline">ویرایش محتوای سایت</Link> بخش <code dir="ltr">glass.models</code> استفاده کنید. هر مدل نام، SKU، برند، نوع/جنس، تصاویر و آرایه‌ای از تنوع‌ها با <code dir="ltr">id</code> و <code dir="ltr">label</code> دارد.</li><li>برای چند مدل سازگار، تنوع‌های همان مدل را با labelهای مدل گوشی کامل کنید؛ رابط کاربری اجازه انتخاب چندگانه و تعداد جداگانه می‌دهد. قیمت گلس را در این JSON قرار ندهید.</li><li>پس از ذخیره، صفحه گلس را بازبینی کنید. برند و نوع از attributes و features خوانده می‌شوند.</li></ol></section>
 
       <CategoryManager token={token} onChanged={() => {
         fetch(`${apiBase}/categories`, { headers: headers() }).then((response) => response.ok ? response.json() : []).then(setCategories);

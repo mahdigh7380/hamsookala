@@ -72,8 +72,22 @@ export class CatalogImportController {
     if (!['PARTIAL', 'FULL_LIST'].includes(mode)) {
       throw new BadRequestException('حالت ایمپورت باید PARTIAL یا FULL_LIST باشد');
     }
-    const rows = readWorkbookRows(file.buffer);
-    const embeddedImages = storeEmbeddedImages(file.buffer, rows as unknown[][]);
+    let rows: Array<Record<string, unknown> | unknown[]>;
+    try {
+      rows = readWorkbookRows(file.buffer);
+    } catch (caught) {
+      throw new BadRequestException(caught instanceof Error ? caught.message : 'خواندن فایل Excel انجام نشد');
+    }
+    let embeddedImages = new Map<number, string[]>();
+    try {
+      embeddedImages = storeEmbeddedImages(file.buffer, rows as unknown[][]);
+    } catch (caught) {
+      // Legacy .xls files do not contain an XLSX drawing container. Their rows
+      // can still be imported; only embedded images are skipped.
+      if (!/\.xls$/i.test(file.originalname || '')) {
+        throw new BadRequestException(caught instanceof Error ? caught.message : 'استخراج تصاویر Excel انجام نشد');
+      }
+    }
     const rowsWithImages = rows.map((row, index) => {
       const urls = embeddedImages.get(index + 1);
       if (urls?.length && Array.isArray(row)) Object.assign(row, { embeddedImages: urls });

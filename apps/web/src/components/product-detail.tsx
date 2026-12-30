@@ -1,22 +1,21 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import type { CatalogProduct } from '@/lib/catalog';
 import { fetchProduct } from '@/lib/catalog';
+import { cartLinesForProduct, defaultVariantSelections, useCart } from '@/lib/cart';
 import { formatNumber, formatToman } from '@/lib/format';
 import { Icon } from './icons';
+import { VariantQuantitySelector } from './variant-quantity-selector';
 
 export function ProductDetail({ initialProduct }: { initialProduct: CatalogProduct }) {
   const [product, setProduct] = useState(initialProduct);
   const [imageIndex, setImageIndex] = useState(0);
-  const [variantId, setVariantId] = useState(initialProduct.variants[0]?.id || '');
-  const [quantity, setQuantity] = useState(1);
-  const [customer, setCustomer] = useState({ fullName: '', shopName: '', phone: '', address: '', notes: '' });
-  const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState('');
+  const [selections, setSelections] = useState<Record<string, number>>(() => defaultVariantSelections(initialProduct));
+  const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
-  const [reference, setReference] = useState('');
+  const { addItems, count } = useCart();
 
   useEffect(() => {
     let active = true;
@@ -27,31 +26,23 @@ export function ProductDetail({ initialProduct }: { initialProduct: CatalogProdu
   }, [initialProduct.slug, initialProduct.sku]);
 
   useEffect(() => {
-    if (!product.variants.some((item) => item.id === variantId)) {
-      setVariantId(product.variants[0]?.id || '');
-    }
-  }, [product.variants, variantId]);
+    setSelections(defaultVariantSelections(product));
+  }, [product.id]);
 
-  const variant = useMemo(() => product.variants.find((item) => item.id === variantId) || product.variants[0], [product.variants, variantId]);
+  const variant = useMemo(() => {
+    const firstSelected = product.variants.find((item, index) => Number(selections[String(item.id || item.label || item.name || `standard-${index}`)]) > 0);
+    return firstSelected || product.variants[0];
+  }, [product.variants, selections]);
   const visiblePrice = product.pricesVisible && (product.cashPriceToman || variant?.cashPriceToman || variant?.priceToman);
   const attributes = Object.entries(product.attributes || {});
-  const isGlass = product.categoryId === 'glass' || product.category?.slug === 'glass';
+  const isGlass = product.categoryId === 'glass' || product.category?.slug === 'glass' || product.categoryName === 'گلس موبایل';
 
-  async function submitOrder(event: FormEvent) {
-    event.preventDefault(); setError(''); setMessage(''); setReference('');
-    if (!quantity || quantity < 1) { setError('تعداد معتبر وارد کنید.'); return; }
-    setSubmitting(true);
-    try {
-      const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
-      const response = await fetch(`${apiBase}/orders/intake`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...customer, items: [{ modelId: product.id, sku: product.sku, name: product.name, variantId: variant?.id || 'standard', variantLabel: variant?.label || variant?.name || 'استاندارد', quantity }] }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(Array.isArray(data.message) ? data.message.join(' ') : data.message || 'ثبت درخواست انجام نشد.');
-      setReference(data.reference || data.inquiry?.reference || data.id || 'ثبت شد'); setMessage('درخواست شما برای بررسی و اعلام قیمت ثبت شد.');
-    } catch (caught) { setError(caught instanceof Error ? caught.message : 'ارتباط با سامانه برقرار نشد.'); }
-    finally { setSubmitting(false); }
+  function addToCart() {
+    const lines = cartLinesForProduct(product, selections, isGlass ? 'glass' : 'catalog');
+    if (!lines.length) { setError('برای افزودن به سبد، حداقل یک مدل با تعداد معتبر انتخاب کنید.'); setNotice(''); return; }
+    addItems(lines);
+    setError('');
+    setNotice(`${lines.length} مدل در سبد قرار گرفت. می‌توانید تعداد هر مدل را در سبد ویرایش کنید.`);
   }
 
   return (
@@ -70,23 +61,18 @@ export function ProductDetail({ initialProduct }: { initialProduct: CatalogProdu
           <p className="mt-3 text-sm leading-7 text-muted">{product.description?.split('\n')[0]}</p>
           <div className="mt-5 flex flex-wrap gap-2">{product.features.slice(0, 4).map((feature) => <span key={feature} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{feature}</span>)}</div>
 
-          {product.variants.length > 0 && <div className="mt-6"><label className="mb-2 block text-sm font-extrabold text-ink">انتخاب مدل / سازگاری</label><div className="flex flex-wrap gap-2">{product.variants.map((item) => <button key={item.id} onClick={() => setVariantId(item.id || '')} className={`rounded-xl border px-4 py-2 text-xs font-bold ${variantId === item.id ? 'border-brand-600 bg-brand-50 text-brand-700' : 'border-slate-200 bg-white text-slate-600'}`}>{item.label || item.name || item.id}</button>)}</div></div>}
+          <VariantQuantitySelector product={product} value={selections} onChange={setSelections} multi={isGlass || product.variants.length > 1} />
 
           <div className="mt-6 rounded-2xl border border-brand-100 bg-brand-50/60 p-5">
             {visiblePrice ? <><p className="text-xs text-muted">قیمت عمده برای حساب تاییدشده</p><p className="mt-2 text-2xl font-black text-brand-700">{formatToman(Number(visiblePrice))}</p></> : <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700"><Icon name="lock" className="h-5 w-5" /></span><div><p className="text-sm font-extrabold text-brand-900">قیمت همکاری را مشاهده کنید</p><p className="mt-1 text-xs leading-6 text-brand-800">برای نمایش قیمت، وارد حساب تاییدشده شوید. قیمت در HTML و داده‌های عمومی صفحه نمایش داده نمی‌شود.</p><Link href="/login" className="mt-3 inline-flex text-xs font-bold text-brand-700">ورود / ثبت‌نام <Icon name="arrow-left" className="mr-1 h-3.5 w-3.5" /></Link></div></div>}
-            <div className="mt-5 flex items-end gap-3"><label><span className="mb-1 block text-xs font-bold text-slate-600">تعداد (عدد)</span><input type="number" min={1} max={100000} value={quantity} onChange={(event) => setQuantity(Math.max(1, Number(event.target.value)))} className="input h-11 w-32" /></label><span className="pb-3 text-xs text-muted">تعداد دلخواه قابل ثبت است</span></div>
-          </div>
-
-          <form onSubmit={submitOrder} className="mt-6 rounded-2xl border border-slate-200 bg-white p-5">
-            <h2 className="text-sm font-extrabold text-ink">ثبت درخواست سفارش</h2>
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {([['fullName', 'نام و نام خانوادگی'], ['shopName', 'نام فروشگاه'], ['phone', 'شماره موبایل'], ['address', 'نشانی']] as const).map(([key, label]) => <label key={key} className={key === 'address' ? 'sm:col-span-2' : ''}><span className="mb-1 block text-xs font-bold text-slate-600">{label}</span><input required={['fullName', 'phone', 'address'].includes(key)} value={customer[key]} onChange={(event) => setCustomer((current) => ({ ...current, [key]: event.target.value }))} className="input h-10 py-0 text-xs" /></label>)}
-              <label className="sm:col-span-2"><span className="mb-1 block text-xs font-bold text-slate-600">توضیحات</span><textarea value={customer.notes} onChange={(event) => setCustomer((current) => ({ ...current, notes: event.target.value }))} className="input min-h-20 py-2 text-xs" /></label>
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <button onClick={addToCart} className="btn-primary"><Icon name="cart" className="h-4 w-4" /> افزودن انتخاب‌ها به سبد</button>
+              <Link href="/cart" className="btn-outline">سبد من ({formatNumber(count)})</Link>
             </div>
-            {error && <p role="alert" className="mt-3 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
-            {message && <p role="status" className="mt-3 rounded-lg bg-emerald-50 p-3 text-xs text-emerald-700">{message} کد: <span dir="ltr">{reference}</span></p>}
-            <button type="submit" disabled={submitting} className="btn-primary mt-4 w-full">{submitting ? 'در حال ثبت…' : 'ثبت درخواست استعلام'}</button>
-          </form>
+            <p className="mt-3 text-xs leading-5 text-muted">تعداد هر مدل جداگانه قابل تنظیم است؛ قیمت نهایی در مرحله ثبت سفارش محاسبه می‌شود.</p>
+          </div>
+          {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-xs text-red-700">{error}</p>}
+          {notice && <p role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-xs leading-5 text-emerald-700">{notice} <Link href="/checkout" className="font-bold underline">ادامه سفارش</Link></p>}
         </div>
       </section>
 

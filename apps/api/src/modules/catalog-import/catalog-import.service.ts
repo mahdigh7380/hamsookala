@@ -27,6 +27,11 @@ export interface CatalogImportError {
   message: string;
 }
 
+export interface CatalogImportCategory {
+  name: string;
+  sortOrder: number;
+}
+
 export type ImportMode = 'PARTIAL' | 'FULL_LIST';
 
 const ATTRIBUTE_KEYS = new Set([
@@ -157,9 +162,12 @@ export class CatalogImportService {
   parseRows(rawRows: Array<Record<string, unknown> | unknown[]>): {
     items: ParsedCatalogRow[];
     errors: CatalogImportError[];
+    categories: CatalogImportCategory[];
   } {
     const items: ParsedCatalogRow[] = [];
     const errors: CatalogImportError[] = [];
+    const categories: CatalogImportCategory[] = [];
+    const seenCategories = new Set<string>();
     const seenSkus = new Set<string>();
     let currentCategory: string | null = null;
 
@@ -176,7 +184,13 @@ export class CatalogImportService {
       if (skuRaw.startsWith('دسته‌بندی') || skuRaw.startsWith('دسته بندی') || nameRaw.startsWith('دسته‌بندی')) {
         const source = skuRaw.startsWith('دسته') ? skuRaw : nameRaw;
         const cat = cleanText(source.split(':')[1] || source.split('：')[1]);
-        if (cat) currentCategory = cat;
+        if (cat) {
+          currentCategory = cat;
+          if (!seenCategories.has(cat)) {
+            seenCategories.add(cat);
+            categories.push({ name: cat, sortOrder: categories.length });
+          }
+        }
         return;
       }
       if (!skuRaw) {
@@ -241,7 +255,7 @@ export class CatalogImportService {
       });
     });
 
-    return { items, errors };
+    return { items, errors, categories };
   }
 
   async createPreview(
@@ -250,10 +264,10 @@ export class CatalogImportService {
     rawRows: Array<Record<string, unknown> | unknown[]>,
     adminId: string,
   ) {
-    const { items, errors } = this.parseRows(rawRows);
+    const { items, errors, categories } = this.parseRows(rawRows);
     const existingProducts = await this.prisma.product.findMany({
       where: { deletedAt: null },
-      select: { id: true, sku: true, aedBasePrice: true },
+      select: { id: true, sku: true, aedBasePrice: true, categoryId: true, category: { select: { name: true, slug: true } } },
     });
     const existingMap = new Map<string, any>(
       existingProducts.map((p: any) => [p.sku, p]),
@@ -267,8 +281,12 @@ export class CatalogImportService {
       else addedCount++;
     }
 
+    const glassCategoryIds = new Set(existingProducts
+      .filter((product: any) => product.categoryId === 'glass' || /گلس/i.test(product.category?.name || '') || product.category?.slug === 'glass')
+      .map((product: any) => product.categoryId)
+      .filter(Boolean));
     const disabledCount = mode === 'FULL_LIST'
-      ? existingProducts.filter((p: any) => !incomingSkus.has(p.sku)).length
+      ? existingProducts.filter((p: any) => !incomingSkus.has(p.sku) && !glassCategoryIds.has(p.categoryId)).length
       : 0;
 
     return this.prisma.catalogImportBatch.create({
@@ -283,6 +301,7 @@ export class CatalogImportService {
         errorCount: errors.length,
         errors: JSON.parse(JSON.stringify(errors)),
         previewData: JSON.parse(JSON.stringify(items)),
+        categories: JSON.parse(JSON.stringify(categories)),
         uploadedById: adminId,
       },
     });
@@ -296,27 +315,48 @@ export class CatalogImportService {
     }
 
     const items = (batch.previewData as unknown as ParsedCatalogRow[]) || [];
+    if (batch.errorCount > 0) {
+      throw new BadRequestException('پیش از اعمال، خطاهای ردیف‌های Excel را برطرف کنید؛ هیچ محصولی منتشر نشد');
+    }
+    if (batch.mode === 'FULL_LIST' && items.length === 0) {
+      throw new BadRequestException('لیست کامل خالی است؛ برای جلوگیری از غیرفعال شدن محصولات، اعمال انجام نشد');
+    }
     const incomingSkus = items.map((i) => i.sku);
 
     return this.prisma.$transaction(async (tx: any) => {
       const categoryCache = new Map<string, string>();
+      const savedCategories = Array.isArray((batch as any).categories)
+        ? (batch as any).categories as CatalogImportCategory[]
+        : [];
+      const ensureCategory = async (categoryName: string, sortOrder = 0) => {
+        if (categoryCache.has(categoryName)) return categoryCache.get(categoryName)!;
+        const slug = slugify(categoryName);
+        let category = await tx.category.findFirst({ where: { name: categoryName } });
+        if (!category) category = await tx.category.findFirst({ where: { slug } });
+        if (category) {
+          if (category.name !== categoryName) {
+            category = await tx.category.update({ where: { id: category.id }, data: { name: categoryName } });
+          }
+        } else {
+          category = await tx.category.create({ data: { name: categoryName, slug, sortOrder } });
+        }
+        categoryCache.set(categoryName, category.id);
+        return category.id;
+      };
+
+      // Save every separator, including a category with no product rows. This
+      // makes the preview and the published navigation agree with the workbook.
+      for (const category of savedCategories) await ensureCategory(category.name, category.sortOrder);
+      for (const item of items) {
+        if (item.categoryName && !categoryCache.has(item.categoryName)) {
+          await ensureCategory(item.categoryName, categoryCache.size);
+        }
+      }
 
       for (const item of items) {
-        let categoryId: string | null = null;
-        if (item.categoryName) {
-          if (categoryCache.has(item.categoryName)) {
-            categoryId = categoryCache.get(item.categoryName)!;
-          } else {
-            const slug = slugify(item.categoryName);
-            const cat = await tx.category.upsert({
-              where: { name: item.categoryName },
-              update: {},
-              create: { name: item.categoryName, slug },
-            });
-            categoryCache.set(item.categoryName, cat.id);
-            categoryId = cat.id;
-          }
-        }
+        const categoryId: string | null = item.categoryName
+          ? categoryCache.get(item.categoryName) || null
+          : null;
 
         const existing = await tx.product.findUnique({ where: { sku: item.sku } });
         const productData = {
@@ -370,10 +410,21 @@ export class CatalogImportService {
       }
 
       if (batch.mode === 'FULL_LIST' && incomingSkus.length > 0) {
+        const glassCategories = await tx.category.findMany({
+          where: { OR: [{ slug: 'glass' }, { slug: { contains: 'glass' } }, { name: { contains: 'گلس' } }] },
+          select: { id: true },
+        });
+        const glassCategoryIds = glassCategories.map((category: any) => category.id);
+        glassCategoryIds.push('glass');
+        const where: any = { sku: { notIn: incomingSkus }, deletedAt: null };
+        // The accessory workbook does not contain glass. FULL_LIST must never
+        // deactivate the separately maintained glass ordering catalog.
+        where.OR = [
+          { categoryId: { notIn: glassCategoryIds } },
+          { categoryId: null },
+        ];
         await tx.product.updateMany({
-          where: { sku: { notIn: incomingSkus }, deletedAt: null },
-          // FULL_LIST is a synchronization, not just a stock update. Products
-          // omitted from the workbook must also leave the public catalog.
+          where,
           data: { isActive: false, isAvailable: false },
         });
       }

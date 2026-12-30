@@ -123,7 +123,9 @@ export default function CustomerDashboardPage() {
 
         {tab === 'orders' && (
           <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm text-sm text-slate-600">
-            سفارش‌های ثبت‌شده و فاکتورهای قابل چاپ شما در این بخش نمایش داده می‌شوند.
+            <h2 className="text-lg font-bold text-slate-900">سفارش‌ها و فاکتورها</h2>
+            <p className="mt-3 leading-7">وضعیت سفارش، تایید فاکتور، ثبت پرداخت، جمع‌آوری و ارسال در پنل اختصاصی سفارش‌ها انجام می‌شود.</p>
+            <Link href="/orders" className="mt-5 inline-flex rounded-xl bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700">مشاهده و پیگیری سفارش‌ها</Link>
           </section>
         )}
 

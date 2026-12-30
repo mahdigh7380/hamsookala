@@ -23,7 +23,9 @@ export default async function HomePage() {
       image: category.imageUrl || local?.imageUrl || local?.image || '/categories/cat-other.jpg',
     };
   });
-  const categories = [{ id: 'glass', name: 'گلس موبایل', href: '/glass', image: '/categories/cat-glass.jpg' }, ...excelCategories];
+  // Accessories imported from the price list are the primary storefront;
+  // glass stays available as a compact, separate ordering path.
+  const categories = [...excelCategories, { id: 'glass', name: 'گلس موبایل', href: '/glass', image: '/categories/cat-glass.jpg' }];
   const products = catalog.items;
   const latest = products.slice(0, 8);
   const bestsellers = [...products].sort((a, b) => Number(Boolean(b.attributes['برند'])) - Number(Boolean(a.attributes['برند']))).slice(0, 4);
@@ -72,7 +74,7 @@ export default async function HomePage() {
         <SectionHeading
           eyebrow="تازه‌های همسوکالا"
           title="جدیدترین محصولات"
-          description="جدیدترین گلس و لوازم جانبی موبایل را با شرایط همکاری عمده مشاهده کنید."
+            description="کابل، شارژر، هندزفری، هدفون و سایر لوازم جانبی موبایل را با شرایط همکاری عمده مشاهده کنید."
           href="/shop"
           linkLabel="همه محصولات"
         />
@@ -156,9 +158,9 @@ export default async function HomePage() {
           <SectionHeading
             eyebrow="انتخاب همکاران"
             title="پرفروش‌ترین‌های هفته"
-            description="محبوب‌ترین گلس موبایل در میان فروشگاه‌های همکار همسوکالا."
-            href="/glass"
-            linkLabel="مشاهده گلس‌ها"
+            description="پرفروش‌ترین لوازم جانبی موبایل در میان فروشگاه‌های همکار همسوکالا."
+            href="/shop"
+            linkLabel="مشاهده لوازم جانبی"
           />
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {bestsellers.map((product) => <ProductCard key={product.id} product={product} />)}
@@ -232,8 +234,8 @@ export default async function HomePage() {
           <div className="card p-5"><Icon name="clock" className="h-6 w-6 text-brand-600" /><h3 className="mt-3 text-sm font-extrabold">ساعت کاری</h3><p className="mt-2 text-sm leading-6 text-muted">{contact.workingHours}</p></div>
         </div>
         <div className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-brand-100 bg-brand-50 p-5">
-          <p className="text-sm font-bold text-brand-900">برای ثبت سفارش عمده گلس، فرم آنلاین را تکمیل کنید.</p>
-          <div className="flex gap-2"><a href={whatsappUrl(contact.whatsapp)} target="_blank" rel="noreferrer" className="btn-outline !py-2.5"><Icon name="whatsapp" className="h-4 w-4" /> واتس‌اپ</a><Link href="/glass" className="btn-primary !py-2.5">ثبت سفارش <Icon name="arrow-left" className="h-4 w-4" /></Link></div>
+          <p className="text-sm font-bold text-brand-900">برای خرید عمده لوازم جانبی، کاتالوگ را ببینید و سبد خود را بسازید.</p>
+          <div className="flex gap-2"><a href={whatsappUrl(contact.whatsapp)} target="_blank" rel="noreferrer" className="btn-outline !py-2.5"><Icon name="whatsapp" className="h-4 w-4" /> واتس‌اپ</a><Link href="/shop" className="btn-primary !py-2.5">مشاهده کاتالوگ <Icon name="arrow-left" className="h-4 w-4" /></Link></div>
         </div>
       </section>
 

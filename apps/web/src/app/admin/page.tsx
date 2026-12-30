@@ -230,6 +230,7 @@ export default function AdminDashboardPage() {
           ))}
         </nav>
         <div className="mt-8 border-t border-slate-200 pt-4 space-y-2">
+          <Link href="/admin/orders" className="block rounded-xl px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50">مدیریت سفارش‌ها و پرداخت</Link>
           <Link href="/admin/catalog" className="block rounded-xl px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50">مدیریت کاتالوگ و Excel</Link>
           <Link href="/admin/content" className="block rounded-xl px-3 py-2 text-sm font-medium text-blue-700 hover:bg-blue-50">ویرایش بنرها و متن سایت</Link>
           <Link href="/" className="block rounded-xl px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
