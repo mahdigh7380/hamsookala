@@ -37,6 +37,10 @@ export interface CategoryInput {
 
 type ProductRecord = any;
 type CategoryRecord = any;
+type CategoryHierarchyRecord = {
+  id: string;
+  parentId: string | null;
+};
 
 const PRICE_FIELDS = new Set([
   'aedBasePrice',
@@ -541,15 +545,20 @@ export class ProductsService {
     if (!existing) throw new NotFoundException('دسته‌بندی یافت نشد');
     if (dto.parentId === id) throw new BadRequestException('دسته نمی‌تواند والد خودش باشد');
     if (dto.parentId) {
-      const allCategories = await this.prisma.category.findMany({ select: { id: true, parentId: true } });
+      const allCategories: CategoryHierarchyRecord[] = await this.prisma.category.findMany({
+        select: { id: true, parentId: true },
+      });
+      const categoriesById = new Map<string, CategoryHierarchyRecord>(
+        allCategories.map((category) => [category.id, category]),
+      );
       const visited = new Set<string>([id]);
-      let current = allCategories.find((category: any) => category.id === dto.parentId);
+      let current: CategoryHierarchyRecord | undefined = categoriesById.get(dto.parentId);
       if (!current) throw new BadRequestException('دسته والد یافت نشد');
       while (current) {
         if (visited.has(current.id)) throw new BadRequestException('ایجاد چرخه در hierarchy دسته‌ها مجاز نیست');
         visited.add(current.id);
-        const parentId = current.parentId;
-        current = allCategories.find((category: any) => category.id === parentId);
+        const parentId: string | null = current.parentId;
+        current = parentId ? categoriesById.get(parentId) : undefined;
       }
     }
     if (dto.name || dto.slug) {
