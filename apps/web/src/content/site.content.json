@@ -83,10 +83,6 @@
       "href": "/"
     },
     {
-      "label": "سفارش گلس",
-      "href": "/glass"
-    },
-    {
       "label": "فروشگاه",
       "href": "/shop"
     },
@@ -101,10 +97,6 @@
     {
       "label": "تماس با ما",
       "href": "/contact"
-    },
-    {
-      "label": "پنل همکاران",
-      "href": "/dashboard"
     }
   ],
   "heroSlides": [
@@ -174,91 +166,91 @@
       "id": "cable",
       "name": "کابل",
       "slug": "cable",
-      "href": "/shop?categorySlug=cable",
+      "href": "/shop/category/cable",
       "image": "/categories/cat-cable.jpg"
     },
     {
       "id": "aux-cable",
       "name": "کابل aux",
       "slug": "aux-cable",
-      "href": "/shop?categorySlug=aux-cable",
+      "href": "/shop/category/aux-cable",
       "image": "/categories/cat-cable.jpg"
     },
     {
       "id": "headset",
       "name": "هندزفری",
       "slug": "headset",
-      "href": "/shop?categorySlug=headset",
+      "href": "/shop/category/headset",
       "image": "/categories/cat-headphone.jpg"
     },
     {
       "id": "other",
       "name": "متفرقه",
       "slug": "other",
-      "href": "/shop?categorySlug=other",
+      "href": "/shop/category/other",
       "image": "/categories/cat-other.jpg"
     },
     {
       "id": "holder",
       "name": "هلدر",
       "slug": "holder",
-      "href": "/shop?categorySlug=holder",
+      "href": "/shop/category/holder",
       "image": "/categories/cat-holder.jpg"
     },
     {
       "id": "charger",
       "name": "شارژر",
       "slug": "charger",
-      "href": "/shop?categorySlug=charger",
+      "href": "/shop/category/charger",
       "image": "/categories/cat-powerbank.jpg"
     },
     {
       "id": "adapter",
       "name": "تبدیل",
       "slug": "adapter",
-      "href": "/shop?categorySlug=adapter",
+      "href": "/shop/category/adapter",
       "image": "/categories/cat-cable.jpg"
     },
     {
       "id": "powerbank-cable",
       "name": "کابل پاوربانکی",
       "slug": "powerbank-cable",
-      "href": "/shop?categorySlug=powerbank-cable",
+      "href": "/shop/category/powerbank-cable",
       "image": "/categories/cat-cable.jpg"
     },
     {
       "id": "speaker",
       "name": "اسپیکر",
       "slug": "speaker",
-      "href": "/shop?categorySlug=speaker",
+      "href": "/shop/category/speaker",
       "image": "/categories/cat-headphone.jpg"
     },
     {
       "id": "car-charger",
       "name": "فندکی",
       "slug": "car-charger",
-      "href": "/shop?categorySlug=car-charger",
+      "href": "/shop/category/car-charger",
       "image": "/categories/cat-powerbank.jpg"
     },
     {
       "id": "powerbank",
       "name": "پاوربانک",
       "slug": "powerbank",
-      "href": "/shop?categorySlug=powerbank",
+      "href": "/shop/category/powerbank",
       "image": "/categories/cat-powerbank.jpg"
     },
     {
       "id": "earbuds",
       "name": "ایرپاد",
       "slug": "earbuds",
-      "href": "/shop?categorySlug=earbuds",
+      "href": "/shop/category/earbuds",
       "image": "/categories/cat-airpods.jpg"
     },
     {
       "id": "headphone",
       "name": "هدفون",
       "slug": "headphone",
-      "href": "/shop?categorySlug=headphone",
+      "href": "/shop/category/headphone",
       "image": "/categories/cat-headphone.jpg"
     }
   ],

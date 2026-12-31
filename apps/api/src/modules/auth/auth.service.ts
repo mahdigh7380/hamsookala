@@ -8,7 +8,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomInt, randomBytes, timingSafeEqual } from 'crypto';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { RoleCode } from '@hamsookala/shared';
+import { RoleCode, usernameFor } from '@hamsookala/shared';
 
 @Injectable()
 export class AuthService {
@@ -102,6 +102,7 @@ export class AuthService {
       where: { phone },
       include: { role: true },
     });
+    let isNewUser = false;
 
     if (!user) {
       const customerRole = await this.prisma.role.findUnique({
@@ -110,9 +111,11 @@ export class AuthService {
       if (!customerRole) {
         throw new BadRequestException('نقش پیش‌فرض مشتری یافت نشد. لطفاً Seed را اجرا کنید');
       }
+      isNewUser = true;
       user = await this.prisma.user.create({
         data: {
           phone,
+          username: `user_${randomBytes(8).toString('hex')}`,
           roleId: customerRole.id,
           isPhoneVerified: true,
         },
@@ -135,12 +138,17 @@ export class AuthService {
       user: {
         id: user.id,
         phone: user.phone,
+        username: usernameFor(user),
         fullName: user.fullName,
         shopName: user.shopName,
         role: user.role.code,
         status: user.status,
         priceLevel: user.priceLevel,
       },
+      isNewUser,
+      requiresProfile: isNewUser || (
+        user.role.code === RoleCode.CUSTOMER && (!user.fullName || !user.shopName)
+      ),
       ...tokens,
     };
   }

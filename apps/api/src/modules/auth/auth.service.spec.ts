@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { AuthService } from './auth.service';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { usernameFor } from '@hamsookala/shared';
 
 describe('AuthService', () => {
   let service: AuthService;
@@ -49,6 +50,12 @@ describe('AuthService', () => {
       jwtService as JwtService,
       config as ConfigService,
     );
+  });
+
+  it('should keep stored usernames authoritative and use a phone-independent fallback', () => {
+    const id = 'cmy91188s001395nz4axzwlud';
+    expect(usernameFor({ id, username: 'customer_test' })).toBe('customer_test');
+    expect(usernameFor({ id, username: null })).toBe(`user_${id.slice(-12)}`);
   });
 
   it('should issue an OTP and hash it before storing', async () => {
@@ -102,6 +109,7 @@ describe('AuthService', () => {
     prisma.user.create.mockResolvedValue({
       id: 'user-1',
       phone: '09123456789',
+      username: 'generated_username',
       fullName: null,
       shopName: null,
       status: 'PENDING',
@@ -113,5 +121,10 @@ describe('AuthService', () => {
     expect(result.accessToken).toBe('mock-access-token');
     expect(result.refreshToken).toBeDefined();
     expect(result.user.status).toBe('PENDING');
+    expect(result.user.username).toBe('generated_username');
+    expect(prisma.user.create.mock.calls[0][0].data.username).toMatch(/^user_[a-f0-9]{16}$/);
+    expect(prisma.user.create.mock.calls[0][0].data.username).not.toBe('09123456789');
+    expect(result.isNewUser).toBe(true);
+    expect(result.requiresProfile).toBe(true);
   });
 });

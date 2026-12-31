@@ -10,9 +10,16 @@ export const PERMISSIONS_KEY = 'permissions';
 export const RequirePermissions = (...permissions: string[]) =>
   SetMetadata(PERMISSIONS_KEY, permissions);
 
+export const ALLOW_MEMBERSHIP_STATUSES_KEY = 'allowMembershipStatuses';
+export const AllowMembershipStatuses = (...statuses: string[]) =>
+  SetMetadata(ALLOW_MEMBERSHIP_STATUSES_KEY, statuses);
+
 export interface AuthenticatedUser {
   id: string;
   phone: string;
+  username?: string;
+  fullName?: string | null;
+  shopName?: string | null;
   role: string;
   status: string;
   priceLevel: string;

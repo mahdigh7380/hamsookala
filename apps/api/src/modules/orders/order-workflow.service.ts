@@ -1,13 +1,14 @@
 import { randomBytes } from 'crypto';
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, Logger, NotFoundException } from '@nestjs/common';
 import Decimal from 'decimal.js';
-import { PriceLevel } from '@hamsookala/shared';
+import { PriceLevel, RoleCode } from '@hamsookala/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { PricingEngineService } from '../pricing/pricing-engine.service';
 import { ExchangeRateService } from '../exchange-rate/exchange-rate.service';
 import { LedgerService } from '../ledger/ledger.service';
 import { SettlementService } from '../payments/settlement.service';
+import { RewardService } from '../rewards/reward.service';
 import { CheckoutDto, ChequeInputDto, OrderRevisionDto, PaymentDto, RejectPaymentDto, ShipOrderDto } from './dto/checkout.dto';
 
 interface PricedItem {
@@ -35,12 +36,15 @@ export interface OrderRecord {
 
 @Injectable()
 export class OrderWorkflowService {
+  private readonly logger = new Logger(OrderWorkflowService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly pricing: PricingEngineService,
     private readonly exchangeRate: ExchangeRateService,
     private readonly ledger: LedgerService,
     private readonly settlement: SettlementService,
+    private readonly rewards: RewardService,
   ) {}
 
   private number(value: unknown): Decimal {
@@ -195,7 +199,18 @@ export class OrderWorkflowService {
   }
 
   async detail(orderId: string, user?: AuthenticatedUser) {
-    return this.requireOrder(orderId, user?.role === 'CUSTOMER' ? user.id : undefined);
+    const staffRoles = [
+      RoleCode.SUPER_ADMIN,
+      RoleCode.ADMIN,
+      RoleCode.ACCOUNTANT,
+      RoleCode.WAREHOUSE_OPERATOR,
+      RoleCode.SALES_MANAGER,
+    ];
+    const isStaff = staffRoles.includes(user?.role as RoleCode);
+    if (isStaff && user?.status !== 'APPROVED') {
+      throw new ForbiddenException('دسترسی تیم مجاز فقط برای حساب تاییدشده فعال است');
+    }
+    return this.requireOrder(orderId, user && !isStaff ? user.id : undefined);
   }
 
   async reviewOrder(orderId: string) {
@@ -207,6 +222,7 @@ export class OrderWorkflowService {
   }
 
   async confirmOrder(orderId: string, user: AuthenticatedUser) {
+    if (user.status !== 'APPROVED') throw new ForbiddenException('حساب شما برای تایید سفارش باید تایید عضویت شود');
     const order = await this.requireOrder(orderId, user.id);
     if (order.status !== 'PENDING_CUSTOMER_CONFIRM') throw new BadRequestException('سفارش در انتظار تایید مشتری نیست');
     if (order.customerConfirmedRevision > order.revisionNumber) throw new BadRequestException('نسخه فاکتور نامعتبر است');
@@ -298,6 +314,7 @@ export class OrderWorkflowService {
   }
 
   async submitPayment(orderId: string, user: AuthenticatedUser, dto: PaymentDto) {
+    if (user.status !== 'APPROVED') throw new ForbiddenException('حساب شما برای ثبت پرداخت باید تایید عضویت شود');
     const order = await this.requireOrder(orderId, user.id);
     if (order.status !== 'APPROVED_FOR_PAYMENT') throw new BadRequestException('سفارش باید توسط مشتری تایید و آماده پرداخت شود');
     if (order.customerConfirmedRevision < order.revisionNumber) throw new BadRequestException('نسخه جدید فاکتور هنوز تایید نشده است');
@@ -440,9 +457,16 @@ export class OrderWorkflowService {
   }
 
   async confirmDelivery(orderId: string, user: AuthenticatedUser) {
+    if (user.status !== 'APPROVED') throw new ForbiddenException('حساب شما برای تایید دریافت کالا باید تایید عضویت شود');
     const order = await this.requireOrder(orderId, user.id);
     if (order.status !== 'SHIPPED') throw new BadRequestException('سفارش هنوز ارسال نشده است');
     await this.prisma.order.update({ where: { id: orderId }, data: { status: 'COMPLETED', deliveryConfirmedAt: new Date() } });
+    try {
+      await this.rewards.evaluateAndCredit(order.userId);
+    } catch (error) {
+      // A reward must never prevent the customer from confirming delivery.
+      this.logger.error(`30-day reward evaluation failed for user ${order.userId}`, error instanceof Error ? error.stack : String(error));
+    }
     return this.requireOrder(orderId, user.id);
   }
 }

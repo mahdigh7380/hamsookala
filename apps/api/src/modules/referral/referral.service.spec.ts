@@ -30,6 +30,22 @@ describe('ReferralService', () => {
     );
   });
 
+  it('should expose usernames in the real referral tree without exposing phone numbers', async () => {
+    const users = [
+      { id: 'root', username: 'root_user', fullName: 'ریشه', shopName: null, phone: '09100000001', status: 'APPROVED', referrerId: null },
+      { id: 'child', username: null, fullName: 'زیرمجموعه', shopName: null, phone: '09100000002', status: 'APPROVED', referrerId: 'root' },
+    ];
+    const prisma: any = {
+      user: { findMany: jest.fn().mockResolvedValue(users) },
+      commission: { findMany: jest.fn().mockResolvedValue([]) },
+    };
+    const service = new ReferralService(prisma as PrismaService);
+    const result = await service.getTree('root');
+    expect(result.root.username).toBe('root_user');
+    expect(result.root.children[0].username).toBe('user_child');
+    expect(result.root.children[0].phone).toBeUndefined();
+  });
+
   it('should return two-level upline accurately', async () => {
     const users: Record<string, any> = {
       C: { referrerId: 'B' },

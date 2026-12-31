@@ -1,97 +1,102 @@
 'use client';
 
 import { useState } from 'react';
-import { notifyAuthChanged } from '@/lib/auth';
+import { useRouter } from 'next/navigation';
+import { notifyAuthChanged, setAuthNotice } from '@/lib/auth';
+import { getApiUrl } from '@/lib/api-url';
 import { normalizeDigits } from '@/lib/format';
+import { userStatusLabel, userUsername } from '@/lib/user-labels';
 
 export default function LoginPage() {
+  const router = useRouter();
   const [phone, setPhone] = useState('');
   const [code, setCode] = useState('');
-  const [step, setStep] = useState<'phone' | 'otp' | 'done'>('phone');
+  const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
-
-  async function handleRequestOtp(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleRequestOtp(event: React.FormEvent) {
+    event.preventDefault();
     setError('');
     setMessage('');
     setLoading(true);
     try {
-      const res = await fetch(`${apiBase}/auth/otp/request`, {
+      const response = await fetch(getApiUrl('/auth/otp/request'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'خطا در ارسال کد تأیید');
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'خطا در ارسال کد تأیید');
       setStep('otp');
       setMessage(
         data.devCode
           ? `کد ارسال شد (حالت توسعه: ${data.devCode})`
           : 'کد تأیید به شماره موبایل شما ارسال شد',
       );
-    } catch (err: any) {
-      setError(err.message);
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'ارتباط با سامانه برقرار نشد.');
     } finally {
       setLoading(false);
     }
   }
 
-  async function handleVerifyOtp(e: React.FormEvent) {
-    e.preventDefault();
+  async function handleVerifyOtp(event: React.FormEvent) {
+    event.preventDefault();
     setError('');
+    setMessage('');
     setLoading(true);
     try {
-      const res = await fetch(`${apiBase}/auth/otp/verify`, {
+      const response = await fetch(getApiUrl('/auth/otp/verify'), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ phone, code }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'کد تأیید نامعتبر است');
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('hamsookala_access_token', data.accessToken);
-        localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
-        localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
-        notifyAuthChanged();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.message || 'کد تأیید نامعتبر است');
+
+      window.localStorage.setItem('hamsookala_access_token', data.accessToken);
+      window.localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
+      window.localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
+      notifyAuthChanged();
+
+      if (data.isNewUser || data.requiresProfile) {
+        setAuthNotice('شماره شما تأیید شد. برای ادامه، اطلاعات فروشگاه و مغازه را تکمیل کنید.');
+        router.push('/register');
+        return;
       }
-      setStep('done');
-      const displayName = data.user.fullName || data.user.phone;
-      setMessage(`خوش آمدید، ${displayName}! ورود شما با موفقیت انجام شد (وضعیت حساب: ${data.user.status}).`);
-    } catch (err: any) {
-      setError(err.message);
+
+      const name = userUsername(data.user);
+      const status = data.user.status === 'APPROVED'
+        ? 'حساب شما تایید شده است.'
+        : `وضعیت عضویت: ${userStatusLabel(data.user.status)}.`;
+      setAuthNotice(`خوش آمدید، ${name}! ${status}`);
+      router.push('/');
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'کد تأیید نامعتبر است');
     } finally {
       setLoading(false);
     }
   }
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6 py-10">
       <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">ورود به همسوکالا</h1>
-        <p className="mt-2 text-sm text-slate-500">
-          ورود و ثبت‌نام همکاران عمده‌فروش از طریق شماره موبایل
+        <h1 className="text-2xl font-bold text-slate-900">ورود یا ثبت‌نام در همسوکالا</h1>
+        <p className="mt-2 text-sm leading-6 text-slate-500">
+          با شماره موبایل وارد شوید؛ اگر حساب ندارید، اطلاعات فروشگاه شما برای بررسی مدیر ثبت می‌شود.
         </p>
 
-        {error && (
-          <div className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>
-        )}
-        {message && (
-          <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">
-            {message}
-          </div>
-        )}
+        {error && <div role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</div>}
+        {message && <div role="status" className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-700">{message}</div>}
 
-        {step === 'phone' && (
+        {step === 'phone' ? (
           <form onSubmit={handleRequestOtp} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                شماره موبایل
-              </label>
+              <label htmlFor="login-phone" className="mb-1 block text-sm font-medium text-slate-700">شماره موبایل</label>
               <input
+                id="login-phone"
                 type="tel"
                 dir="ltr"
                 inputMode="numeric"
@@ -100,56 +105,36 @@ export default function LoginPage() {
                 pattern="09[0-9]{9}"
                 placeholder="09123456789"
                 value={phone}
-                onChange={(e) => setPhone(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 11))}
+                onChange={(event) => setPhone(normalizeDigits(event.target.value).replace(/\D/g, '').slice(0, 11))}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-left text-sm focus:border-blue-500 focus:outline-none"
                 required
               />
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
-            >
-              {loading ? 'در حال ارسال...' : 'دریافت کد تأیید'}
+            <button type="submit" disabled={loading} className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60">
+              {loading ? 'در حال ارسال…' : 'دریافت کد تأیید'}
             </button>
           </form>
-        )}
-
-        {step === 'otp' && (
+        ) : (
           <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4">
             <div>
-              <label className="mb-1 block text-sm font-medium text-slate-700">
-                کد تأیید ۶ رقمی
-              </label>
+              <label htmlFor="login-code" className="mb-1 block text-sm font-medium text-slate-700">کد تأیید ۶ رقمی</label>
               <input
+                id="login-code"
                 type="text"
                 dir="ltr"
+                inputMode="numeric"
                 placeholder="123456"
                 value={code}
-                onChange={(e) => setCode(normalizeDigits(e.target.value).replace(/\D/g, '').slice(0, 6))}
+                onChange={(event) => setCode(normalizeDigits(event.target.value).replace(/\D/g, '').slice(0, 6))}
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-lg tracking-widest focus:border-blue-500 focus:outline-none"
                 required
               />
             </div>
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
-            >
-              {loading ? 'در حال بررسی...' : 'تأیید و ورود'}
+            <button type="submit" disabled={loading} className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60">
+              {loading ? 'در حال بررسی…' : 'تأیید و ادامه'}
             </button>
+            <button type="button" onClick={() => { setStep('phone'); setCode(''); setMessage(''); }} className="w-full text-xs font-semibold text-slate-500 hover:text-slate-800">تغییر شماره موبایل</button>
           </form>
-        )}
-
-        {step === 'done' && (
-          <div className="mt-6 flex flex-col gap-3">
-            <a
-              href="/dashboard"
-              className="w-full rounded-xl bg-blue-600 py-2.5 text-center text-sm font-semibold text-white transition hover:bg-blue-700"
-            >
-              ورود به پنل همکار / مشتری
-            </a>
-          </div>
         )}
       </div>
     </main>

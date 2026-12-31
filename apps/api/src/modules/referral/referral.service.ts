@@ -3,14 +3,30 @@ import {
   BadRequestException,
   NotFoundException,
 } from '@nestjs/common';
+import Decimal from 'decimal.js';
+import { usernameFor } from '@hamsookala/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 
 export interface ReferralTreeNode {
   id: string;
+  username?: string;
   fullName: string | null;
   shopName: string | null;
-  phone: string;
+  phone?: string;
+  status?: string;
+  isSample?: boolean;
   children: ReferralTreeNode[];
+}
+
+export interface ReferralTreeResult {
+  mode: 'real' | 'sample';
+  isSample: boolean;
+  root: ReferralTreeNode;
+  stats: {
+    directReferrals: number;
+    totalReferrals: number;
+    commissionToman: string;
+  };
 }
 
 @Injectable()
@@ -65,7 +81,7 @@ export class ReferralService {
       const updated = await tx.user.update({
         where: { id: userId },
         data: { referrerId: newReferrerId },
-        select: { id: true, phone: true, referrerId: true },
+        select: { id: true, phone: true, username: true, referrerId: true },
       });
 
       await tx.referralHistory.create({
@@ -91,6 +107,105 @@ export class ReferralService {
 
       return updated;
     });
+  }
+
+  private sampleTree(): ReferralTreeResult {
+    const node = (id: string, name: string, shop: string, children: ReferralTreeNode[] = []): ReferralTreeNode => ({
+      id,
+      username: `sample_${id}`,
+      fullName: name,
+      shopName: shop,
+      status: 'APPROVED',
+      isSample: true,
+      children,
+    });
+    return {
+      mode: 'sample',
+      isSample: true,
+      root: node('sample-root', 'مشتری نمونه', 'موبایل نمونه', [
+        node('sample-1', 'علی رضایی', 'موبایل علی', [node('sample-1-1', 'سارا احمدی', 'لوازم موبایل سارا')]),
+        node('sample-2', 'محمد کریمی', 'کریمی شاپ'),
+      ]),
+      stats: { directReferrals: 2, totalReferrals: 3, commissionToman: '125000' },
+    };
+  }
+
+  async getTree(userId: string, mode: 'real' | 'sample' = 'real', includePhone = false): Promise<ReferralTreeResult> {
+    if (mode === 'sample') return this.sampleTree();
+
+    const users: any[] = await this.prisma.user.findMany({
+      select: {
+        id: true,
+        username: true,
+        fullName: true,
+        shopName: true,
+        phone: true,
+        status: true,
+        referrerId: true,
+      },
+    });
+    const byId = new Map<string, any>(users.map((user) => [user.id, user]));
+    const root = byId.get(userId);
+    if (!root) throw new NotFoundException('کاربر یافت نشد');
+
+    const visited = new Set<string>();
+    const build = (node: any, depth: number): ReferralTreeNode => {
+      if (visited.has(node.id)) {
+        return {
+          id: node.id,
+          username: usernameFor(node),
+          fullName: node.fullName,
+          shopName: node.shopName,
+          ...(includePhone ? { phone: node.phone } : {}),
+          status: node.status,
+          children: [],
+        };
+      }
+      visited.add(node.id);
+      const children = depth >= 3 ? [] : users
+        .filter((candidate) => candidate.referrerId === node.id)
+        .map((candidate) => build(candidate, depth + 1));
+      return {
+        id: node.id,
+        username: usernameFor(node),
+        fullName: node.fullName,
+        shopName: node.shopName,
+        ...(includePhone ? { phone: node.phone } : {}),
+        status: node.status,
+        children,
+      };
+    };
+
+    const isDescendant = (candidateId: string, ancestorId: string) => {
+      const seen = new Set<string>();
+      let cursor = byId.get(candidateId)?.referrerId || null;
+      while (cursor) {
+        if (cursor === ancestorId) return true;
+        if (seen.has(cursor)) return false;
+        seen.add(cursor);
+        cursor = byId.get(cursor)?.referrerId || null;
+      }
+      return false;
+    };
+    const commissions: any[] = await this.prisma.commission.findMany({
+      where: { beneficiaryId: userId, type: 'EARNED' },
+      select: { amount: true },
+    });
+    const commissionToman = commissions.reduce(
+      (total, item) => total.plus(item.amount.toString()),
+      new Decimal(0),
+    ).toFixed(0);
+
+    return {
+      mode: 'real',
+      isSample: false,
+      root: build(root, 0),
+      stats: {
+        directReferrals: users.filter((user) => user.referrerId === userId).length,
+        totalReferrals: users.filter((user) => user.id !== userId && isDescendant(user.id, userId)).length,
+        commissionToman,
+      },
+    };
   }
 
   async getTwoLevelUpline(userId: string): Promise<{

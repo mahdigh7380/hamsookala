@@ -3,6 +3,7 @@
 export interface StoredUser {
   id?: string;
   phone?: string;
+  username?: string;
   role?: string;
   status?: string;
   priceLevel?: string;
@@ -11,6 +12,8 @@ export interface StoredUser {
 }
 
 export const AUTH_CHANGED_EVENT = 'hamsookala-auth-changed';
+export const AUTH_NOTICE_EVENT = 'hamsookala-auth-notice';
+export const AUTH_NOTICE_KEY = 'hamsookala_auth_notice';
 
 export function getAccessToken(): string | null {
   if (typeof window === 'undefined') return null;
@@ -33,4 +36,10 @@ export function canViewPrices(): boolean {
 
 export function notifyAuthChanged(): void {
   if (typeof window !== 'undefined') window.dispatchEvent(new Event(AUTH_CHANGED_EVENT));
+}
+
+export function setAuthNotice(message: string): void {
+  if (typeof window === 'undefined') return;
+  window.sessionStorage.setItem(AUTH_NOTICE_KEY, message);
+  window.dispatchEvent(new Event(AUTH_NOTICE_EVENT));
 }

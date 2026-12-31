@@ -2,7 +2,13 @@ import { Injectable, ExecutionContext, ForbiddenException } from '@nestjs/common
 import { isObservable, lastValueFrom } from 'rxjs';
 import { Reflector } from '@nestjs/core';
 import { AuthGuard } from '@nestjs/passport';
-import { IS_PUBLIC_KEY, ROLES_KEY, PERMISSIONS_KEY, AuthenticatedUser } from '../decorators/auth.decorators';
+import {
+  IS_PUBLIC_KEY,
+  ROLES_KEY,
+  PERMISSIONS_KEY,
+  ALLOW_MEMBERSHIP_STATUSES_KEY,
+  AuthenticatedUser,
+} from '../decorators/auth.decorators';
 
 @Injectable()
 export class JwtAuthGuard extends AuthGuard('jwt') {
@@ -32,6 +38,50 @@ export class JwtAuthGuard extends AuthGuard('jwt') {
     } catch {
       return asGuest();
     }
+  }
+}
+
+@Injectable()
+export class MembershipStatusGuard {
+  constructor(private readonly reflector: Reflector) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    const handler = context.getHandler();
+    const controller = context.getClass();
+    const isPublic = this.reflector.getAllAndOverride<boolean>(IS_PUBLIC_KEY, [handler, controller]);
+    if (isPublic) return true;
+
+    const request = context.switchToHttp().getRequest();
+    const user: AuthenticatedUser | undefined = request.user;
+    // The JWT guard has already authenticated non-public routes. Leaving the
+    // missing-user case here lets the role/permission guards produce their
+    // normal response and keeps this guard focused on membership status.
+    if (!user) return true;
+
+    const allowedStatuses = this.reflector.getAllAndOverride<string[]>(
+      ALLOW_MEMBERSHIP_STATUSES_KEY,
+      [handler, controller],
+    );
+    if (allowedStatuses?.includes(user.status)) return true;
+
+    if (user.status === 'REJECTED') {
+      throw new ForbiddenException('درخواست عضویت شما رد شده است؛ برای ویرایش اطلاعات یا ارسال مجدد به پروفایل مراجعه کنید');
+    }
+    if (user.status === 'BLOCKED') {
+      throw new ForbiddenException('حساب شما مسدود شده است');
+    }
+
+    const requiredRoles = this.reflector.getAllAndOverride<string[]>(ROLES_KEY, [handler, controller]);
+    const requiredPermissions = this.reflector.getAllAndOverride<string[]>(PERMISSIONS_KEY, [handler, controller]);
+    const requiresApproved = !allowedStatuses && (
+      request.method !== 'GET' ||
+      Boolean(requiredRoles?.length) ||
+      Boolean(requiredPermissions?.length)
+    );
+    if (requiresApproved && user.status !== 'APPROVED') {
+      throw new ForbiddenException('این عملیات فقط برای حساب تاییدشده عضویت در دسترس است');
+    }
+    return true;
   }
 }
 
