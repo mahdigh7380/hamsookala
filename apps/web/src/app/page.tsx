@@ -4,14 +4,20 @@ import { HeroSlider } from '@/components/hero-slider';
 import { SectionHeading } from '@/components/section-heading';
 import { CategoryCard } from '@/components/category-card';
 import { ProductCard } from '@/components/product-card';
+import { AmazingProducts } from '@/components/amazing-products';
 import { Icon } from '@/components/icons';
 import { phoneHref, whatsappUrl } from '@/lib/format';
-import { fetchAllCatalog, getLocalCategories } from '@/lib/catalog';
+import { fetchAllCatalog, fetchCatalog, getLocalCategories } from '@/lib/catalog';
+
+// Catalog and admin-managed content must be read at request time, not baked
+// into a static build with fallback data.
+export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const [siteConfig, catalog] = await Promise.all([
+  const [siteConfig, catalog, amazingCatalog] = await Promise.all([
     getSiteConfig(),
     fetchAllCatalog(new URLSearchParams({ sort: 'newest' })),
+    fetchCatalog(new URLSearchParams({ amazing: 'true', limit: '8', sort: 'newest' })),
   ]);
   const { about, brand, contact, glass, newsletter, testimonials, blog } = siteConfig;
   const localCategories = getLocalCategories();
@@ -75,6 +81,8 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      <AmazingProducts initialProducts={amazingCatalog.items} />
 
       {/* جدیدترین‌ها */}
       <section className="section container-page">

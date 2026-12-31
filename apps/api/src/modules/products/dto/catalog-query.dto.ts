@@ -40,6 +40,10 @@ export class CatalogQueryDto {
   inStock?: string;
 
   @IsOptional()
+  @IsIn(['true', 'false'])
+  amazing?: string;
+
+  @IsOptional()
   @Type(() => Number)
   @IsInt()
   @Min(1)

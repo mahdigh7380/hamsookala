@@ -8,7 +8,7 @@ const apiBase = process.env.NEXT_PUBLIC_API_URL || '/api/v1';
 
 type Product = {
   id: string; sku: string; name: string; categoryId?: string | null; aedBasePrice?: string;
-  stockQuantity?: number | null; isActive?: boolean; attributes?: Record<string, string>;
+  stockQuantity?: number | null; isActive?: boolean; amazingDiscountPercent?: number; attributes?: Record<string, string>;
   features?: string[]; images?: Array<{ url: string }>;
 };
 type PreviewRow = {
@@ -72,7 +72,7 @@ export default function AdminCatalogPage() {
 
   function createNew() {
     setSelected(null);
-    setDraft({ sku: '', name: '', categoryId: '', aedBasePrice: '', stockQuantity: null, isActive: true, attributesJson: '{}', featuresJson: '[]', imagesText: '' });
+    setDraft({ sku: '', name: '', categoryId: '', aedBasePrice: '', stockQuantity: null, isActive: true, amazingDiscountPercent: 0, attributesJson: '{}', featuresJson: '[]', imagesText: '' });
     setMessage(''); setError('');
   }
 
@@ -87,7 +87,9 @@ export default function AdminCatalogPage() {
         ...(selected ? {} : { sku: draft.sku }),
         name: draft.name, categoryId: draft.categoryId || null, aedBasePrice: draft.aedBasePrice,
         stockQuantity: draft.stockQuantity === '' || draft.stockQuantity === null ? null : Number(draft.stockQuantity),
-        isActive: Boolean(draft.isActive), attributes, features,
+        isActive: Boolean(draft.isActive),
+        amazingDiscountPercent: Number(draft.amazingDiscountPercent || 0),
+        attributes, features,
         images: draft.imagesText.split('\n').map((line: string) => line.trim()).filter(Boolean),
       };
       const response = await fetch(selected ? `${apiBase}/products/${selected.id}` : `${apiBase}/products`, { method: selected ? 'PATCH' : 'POST', headers: headers(), body: JSON.stringify(payload) });
@@ -182,6 +184,7 @@ export default function AdminCatalogPage() {
         <label className="text-xs font-bold text-slate-600">قیمت پایه درهم<input dir="ltr" value={draft.aedBasePrice || ''} onChange={(event) => setDraft({ ...draft, aedBasePrice: event.target.value })} className="input mt-2" /></label>
         <label className="text-xs font-bold text-slate-600">موجودی<input type="number" value={draft.stockQuantity ?? ''} onChange={(event) => setDraft({ ...draft, stockQuantity: event.target.value })} className="input mt-2" /></label>
         <label className="flex items-center gap-2 text-xs font-bold text-slate-600"><input type="checkbox" checked={Boolean(draft.isActive)} onChange={(event) => setDraft({ ...draft, isActive: event.target.checked })} /> فعال در کاتالوگ</label>
+        <label className="text-xs font-bold text-slate-600">تخفیف «شگفت‌انگیزها» (درصد)<input type="number" min={0} max={100} step={1} dir="ltr" value={draft.amazingDiscountPercent ?? 0} onChange={(event) => setDraft({ ...draft, amazingDiscountPercent: event.target.value })} className="input mt-2" /><span className="mt-1 block text-[11px] font-normal leading-5 text-muted">۰ یعنی غیرفعال؛ برای نمایش در بخش شگفت‌انگیزها، عددی بین ۱ تا ۱۰۰ وارد کنید.</span></label>
         <label className="text-xs font-bold text-slate-600 md:col-span-2">ویژگی‌ها (JSON)<textarea dir="ltr" value={draft.attributesJson} onChange={(event) => setDraft({ ...draft, attributesJson: event.target.value })} className="input mt-2 min-h-32 font-mono text-xs" /></label>
         <label className="text-xs font-bold text-slate-600 md:col-span-2">امکانات (JSON آرایه)<textarea dir="ltr" value={draft.featuresJson} onChange={(event) => setDraft({ ...draft, featuresJson: event.target.value })} className="input mt-2 min-h-24 font-mono text-xs" /></label>
         <label className="text-xs font-bold text-slate-600 md:col-span-2">تصاویر (هر آدرس در یک خط)<textarea value={draft.imagesText} onChange={(event) => setDraft({ ...draft, imagesText: event.target.value })} className="input mt-2 min-h-24 font-mono text-xs" dir="ltr" /></label>

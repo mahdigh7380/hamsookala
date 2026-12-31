@@ -4,6 +4,8 @@ import { ProductDetail } from '@/components/product-detail';
 import { fetchProduct } from '@/lib/catalog';
 import { getSiteConfig } from '@/lib/site-config';
 
+export const dynamic = 'force-dynamic';
+
 interface ProductPageProps { params: { slug: string } }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {

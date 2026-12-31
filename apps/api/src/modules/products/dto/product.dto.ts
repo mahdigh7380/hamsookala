@@ -5,6 +5,7 @@ import {
   IsNumberString,
   IsObject,
   IsOptional,
+  Max,
   IsString,
   Min,
 } from 'class-validator';
@@ -28,6 +29,7 @@ const productMetadataProperties = {
   model: { example: 'S23' },
   weightGrams: { example: '20.000' },
   isFeatured: { example: true },
+  amazingDiscountPercent: { example: 15, description: '0=غیرفعال؛ ۱ تا ۱۰۰ برای شگفت‌انگیزها' },
   sortOrder: { example: 10 },
 } as const;
 
@@ -106,6 +108,13 @@ export class CreateProductDto {
   @IsOptional()
   @IsBoolean()
   isFeatured?: boolean;
+
+  @ApiPropertyOptional(productMetadataProperties.amazingDiscountPercent)
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  amazingDiscountPercent?: number;
 
   @ApiPropertyOptional(productMetadataProperties.sortOrder)
   @IsOptional()
@@ -192,6 +201,13 @@ export class UpdateProductDto {
   @IsOptional()
   @IsBoolean()
   isFeatured?: boolean;
+
+  @ApiPropertyOptional(productMetadataProperties.amazingDiscountPercent)
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  @Max(100)
+  amazingDiscountPercent?: number;
 
   @ApiPropertyOptional(productMetadataProperties.sortOrder)
   @IsOptional()

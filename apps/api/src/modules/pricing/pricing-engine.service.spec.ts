@@ -1,5 +1,5 @@
 import { PriceLevel } from '@hamsookala/shared';
-import { PricingEngineService } from './pricing-engine.service';
+import { applyDiscountPercent, PricingEngineService } from './pricing-engine.service';
 import { RoundingPolicyService } from './rounding-policy.service';
 
 describe('PricingEngineService', () => {
@@ -47,6 +47,14 @@ describe('PricingEngineService', () => {
       'priceLevel',
       'currency',
     ]);
+  });
+
+  it('applies an amazing-products discount with deterministic rounding', () => {
+    expect(applyDiscountPercent('432000', 15).toFixed(0)).toBe('367200');
+    expect(applyDiscountPercent('376000', 15).toFixed(0)).toBe('319600');
+    expect(applyDiscountPercent('1001', 50).toFixed(0)).toBe('501');
+    expect(applyDiscountPercent('1000', 0).toFixed(0)).toBe('1000');
+    expect(() => applyDiscountPercent('1000', 101)).toThrow();
   });
 
   it('should calculate cheque wallet charge (÷1.12) and cash shortfall (÷1.15)', () => {

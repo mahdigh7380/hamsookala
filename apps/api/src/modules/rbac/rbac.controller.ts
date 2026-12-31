@@ -18,8 +18,9 @@ class UpdateRolePermissionsDto {
 
 @ApiTags('RBAC')
 @ApiBearerAuth()
-@Roles(RoleCode.SUPER_ADMIN)
-@RequirePermissions('rbac.manage')
+// Both administrator roles can inspect the read-only role overview shown in
+// the admin dashboard. Only SUPER_ADMIN may change role permissions below.
+@Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN)
 @Controller('admin/rbac')
 export class RbacController {
   constructor(private readonly rbacService: RbacService) {}
@@ -37,6 +38,8 @@ export class RbacController {
   }
 
   @Put('roles/:roleId/permissions')
+  @Roles(RoleCode.SUPER_ADMIN)
+  @RequirePermissions('rbac.manage')
   @ApiOperation({ summary: 'به‌روزرسانی مجوزهای یک نقش' })
   updateRolePermissions(
     @Param('roleId') roleId: string,

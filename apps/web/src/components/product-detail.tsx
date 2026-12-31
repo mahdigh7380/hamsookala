@@ -33,7 +33,18 @@ export function ProductDetail({ initialProduct }: { initialProduct: CatalogProdu
     const firstSelected = product.variants.find((item, index) => Number(selections[String(item.id || item.label || item.name || `standard-${index}`)]) > 0);
     return firstSelected || product.variants[0];
   }, [product.variants, selections]);
-  const visiblePrice = product.pricesVisible && (product.cashPriceToman || variant?.cashPriceToman || variant?.priceToman);
+  const variantPrice = variant?.cashPriceToman ?? variant?.priceToman;
+  const hasVisiblePrice = product.pricesVisible && (
+    (variantPrice !== null && variantPrice !== undefined) ||
+    (product.cashPriceToman !== null && product.cashPriceToman !== undefined)
+  );
+  const visiblePrice = hasVisiblePrice ? variantPrice ?? product.cashPriceToman : null;
+  // Variant prices are already discounted by the API. Only use the product's
+  // original price when the selected variant has no explicit price of its own.
+  const originalVisiblePrice = product.pricesVisible && (variantPrice === null || variantPrice === undefined)
+    ? product.originalCashPriceToman
+    : null;
+  const discountPercent = Number(product.amazingDiscountPercent || 0);
   const attributes = Object.entries(product.attributes || {});
   const isGlass = product.categoryId === 'glass' || product.category?.slug === 'glass' || product.categoryName === 'گلس موبایل';
 
@@ -56,7 +67,7 @@ export function ProductDetail({ initialProduct }: { initialProduct: CatalogProdu
           {product.images.length > 1 && <div className="mt-3 flex gap-3 overflow-x-auto">{product.images.map((image, index) => <button key={image} onClick={() => setImageIndex(index)} className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 ${imageIndex === index ? 'border-brand-600' : 'border-transparent'}`}><img src={image} alt="" className="h-full w-full object-cover" /></button>)}</div>}
         </div>
         <div>
-          <div className="flex flex-wrap items-center gap-2"><span className="chip">{product.category?.name || product.categoryName || 'لوازم جانبی موبایل'}</span><span className="text-xs text-slate-400">کد کالا: <span dir="ltr">{product.sku}</span></span></div>
+          <div className="flex flex-wrap items-center gap-2"><span className="chip">{product.category?.name || product.categoryName || 'لوازم جانبی موبایل'}</span>{discountPercent > 0 && <span className="rounded-full bg-rose-50 px-3 py-1 text-xs font-bold text-rose-700">شگفت‌انگیزها · {discountPercent}٪ تخفیف</span>}<span className="text-xs text-slate-400">کد کالا: <span dir="ltr">{product.sku}</span></span></div>
           <h1 className="mt-4 text-2xl font-black leading-[1.5] text-ink sm:text-3xl">{product.name}</h1>
           <p className="mt-3 text-sm leading-7 text-muted">{product.description?.split('\n')[0]}</p>
           <div className="mt-5 flex flex-wrap gap-2">{product.features.slice(0, 4).map((feature) => <span key={feature} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{feature}</span>)}</div>
@@ -64,7 +75,7 @@ export function ProductDetail({ initialProduct }: { initialProduct: CatalogProdu
           <VariantQuantitySelector product={product} value={selections} onChange={setSelections} multi={isGlass || product.variants.length > 1} />
 
           <div className="mt-6 rounded-2xl border border-brand-100 bg-brand-50/60 p-5">
-            {visiblePrice ? <><p className="text-xs text-muted">قیمت عمده برای حساب تاییدشده</p><p className="mt-2 text-2xl font-black text-brand-700">{formatToman(Number(visiblePrice))}</p></> : <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700"><Icon name="lock" className="h-5 w-5" /></span><div><p className="text-sm font-extrabold text-brand-900">قیمت همکاری را مشاهده کنید</p><p className="mt-1 text-xs leading-6 text-brand-800">برای نمایش قیمت، وارد حساب تاییدشده شوید. قیمت در HTML و داده‌های عمومی صفحه نمایش داده نمی‌شود.</p><Link href="/login" className="mt-3 inline-flex text-xs font-bold text-brand-700">ورود / ثبت‌نام <Icon name="arrow-left" className="mr-1 h-3.5 w-3.5" /></Link></div></div>}
+            {hasVisiblePrice ? <><p className="text-xs text-muted">قیمت عمده برای حساب تاییدشده</p>{originalVisiblePrice && originalVisiblePrice > Number(visiblePrice) && <p className="mt-1 text-sm text-slate-400 line-through">{formatToman(originalVisiblePrice)}</p>}<p className="mt-2 text-2xl font-black text-brand-700">{formatToman(Number(visiblePrice))}</p></> : <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-brand-700"><Icon name="lock" className="h-5 w-5" /></span><div><p className="text-sm font-extrabold text-brand-900">قیمت همکاری را مشاهده کنید</p><p className="mt-1 text-xs leading-6 text-brand-800">برای نمایش قیمت، وارد حساب تاییدشده شوید. قیمت در HTML و داده‌های عمومی صفحه نمایش داده نمی‌شود.</p><Link href="/login" className="mt-3 inline-flex text-xs font-bold text-brand-700">ورود / ثبت‌نام <Icon name="arrow-left" className="mr-1 h-3.5 w-3.5" /></Link></div></div>}
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <button onClick={addToCart} className="btn-primary"><Icon name="cart" className="h-4 w-4" /> افزودن انتخاب‌ها به سبد</button>
               <Link href="/cart" className="btn-outline">سبد من ({formatNumber(count)})</Link>

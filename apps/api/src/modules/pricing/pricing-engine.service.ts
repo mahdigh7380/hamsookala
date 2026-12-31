@@ -17,6 +17,22 @@ export interface InternalPriceResult extends CustomerPriceResult {
   baseCashPriceToman: string;
 }
 
+/**
+ * Apply a product offer to an already calculated customer price. Keeping this
+ * separate from the base-price calculation lets catalog display and checkout
+ * use exactly the same rounding rule, including explicit Excel/variant prices.
+ */
+export function applyDiscountPercent(value: Decimal.Value, percent: unknown): Decimal {
+  const discount = Number(percent ?? 0);
+  if (!Number.isFinite(discount) || discount < 0 || discount > 100) {
+    throw new Error('Discount percent must be between 0 and 100');
+  }
+  return new Decimal(value)
+    .mul(new Decimal(100).minus(discount))
+    .div(100)
+    .toDecimalPlaces(0, Decimal.ROUND_HALF_UP);
+}
+
 @Injectable()
 export class PricingEngineService {
   constructor(private readonly roundingPolicy: RoundingPolicyService) {}

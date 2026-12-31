@@ -3,9 +3,14 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { notifyAuthChanged } from '@/lib/auth';
+import { getApiUrl } from '@/lib/api-url';
 import { normalizeDigits } from '@/lib/format';
 
 type AdminTab = 'overview' | 'exchange' | 'rbac';
+
+function apiError(data: any, fallback: string): string {
+  return Array.isArray(data?.message) ? data.message.join(' ') : data?.message || fallback;
+}
 
 export default function AdminDashboardPage() {
   const [authorized, setAuthorized] = useState<'loading' | 'yes' | 'no'>('loading');
@@ -15,6 +20,7 @@ export default function AdminDashboardPage() {
   const [step, setStep] = useState<'phone' | 'otp'>('phone');
   const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(false);
   const [currentRate, setCurrentRate] = useState<string | null>(null);
   const [manualRate, setManualRate] = useState('');
   const [roles, setRoles] = useState<any[]>([]);
@@ -29,45 +35,51 @@ export default function AdminDashboardPage() {
       return;
     }
     try {
-      const res = await fetch('/api/v1/auth/me', {
+      const res = await fetch(getApiUrl('/auth/me'), {
         headers: { Authorization: `Bearer ${token}` },
       });
       if (!res.ok) {
         setAuthorized('no');
+        if (res.status >= 500) setErr('ارتباط با سرویس مدیریت برقرار نشد؛ لطفاً دوباره تلاش کنید.');
         return;
       }
       const user = await res.json();
       if (user.role === 'SUPER_ADMIN' || user.role === 'ADMIN') {
         setAuthorized('yes');
-        loadAdminData(token);
+        await loadAdminData(token);
       } else {
         setErr('حساب کاربری شما دسترسی مدیریت ندارد.');
         setAuthorized('no');
       }
     } catch {
       setAuthorized('no');
+      setErr('ارتباط با سرویس مدیریت برقرار نشد؛ لطفاً دوباره تلاش کنید.');
     }
   }
 
   async function loadAdminData(token: string) {
     try {
       const [rateRes, rbacRes] = await Promise.all([
-        fetch('/api/v1/admin/exchange-rate/current', {
+        fetch(getApiUrl('/admin/exchange-rate/current'), {
           headers: { Authorization: `Bearer ${token}` },
         }),
-        fetch('/api/v1/admin/rbac/roles', {
+        fetch(getApiUrl('/admin/rbac/roles'), {
           headers: { Authorization: `Bearer ${token}` },
         }),
       ]);
       if (rateRes.ok) {
         const d = await rateRes.json();
         setCurrentRate(d.rate);
+      } else if (rateRes.status >= 500) {
+        setErr('دریافت نرخ درهم ناموفق بود؛ اطلاعات دیگر داشبورد همچنان در دسترس است.');
       }
       if (rbacRes.ok) {
         setRoles(await rbacRes.json());
+      } else if (rbacRes.status >= 500) {
+        setErr('دریافت نقش‌ها ناموفق بود؛ لطفاً صفحه را دوباره بارگذاری کنید.');
       }
     } catch {
-      // ignore transient errors
+      setErr('دریافت اطلاعات داشبورد ناموفق بود؛ اتصال را بررسی کنید.');
     }
   }
 
@@ -75,60 +87,92 @@ export default function AdminDashboardPage() {
     checkSession();
   }, []);
 
-  async function requestOtp(e: React.FormEvent) {
-    e.preventDefault();
+  async function requestCode(): Promise<boolean> {
     setErr('');
     setMsg('');
-    const res = await fetch('/api/v1/auth/otp/request', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone }),
-    });
-    const data = await res.json();
-    if (!res.ok) return setErr(data.message || 'خطا در ارسال کد');
-    setStep('otp');
-    setMsg(data.devCode ? `کد تأیید: ${data.devCode}` : 'کد تأیید ارسال شد.');
+    setLoading(true);
+    try {
+      const res = await fetch(getApiUrl('/auth/otp/request'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiError(data, 'خطا در ارسال کد'));
+      setStep('otp');
+      setMsg(data.devCode ? `کد تأیید: ${data.devCode}` : 'کد تأیید ارسال شد.');
+      return true;
+    } catch (caught) {
+      setErr(caught instanceof Error ? caught.message : 'ارتباط با سامانه برقرار نشد.');
+      return false;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function requestOtp(e: React.FormEvent) {
+    e.preventDefault();
+    await requestCode();
+  }
+
+  async function resendCode() {
+    const sent = await requestCode();
+    if (sent) setCode('');
   }
 
   async function verifyOtp(e: React.FormEvent) {
     e.preventDefault();
     setErr('');
-    const res = await fetch('/api/v1/auth/otp/verify', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ phone, code }),
-    });
-    const data = await res.json();
-    if (!res.ok) return setErr(data.message || 'کد نامعتبر است');
-    if (data.user.role !== 'SUPER_ADMIN' && data.user.role !== 'ADMIN') {
-      return setErr('این شماره موبایل دسترسی مدیریت ندارد.');
+    setLoading(true);
+    try {
+      const res = await fetch(getApiUrl('/auth/otp/verify'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ phone, code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiError(data, 'کد نامعتبر است'));
+      if (data.user.role !== 'SUPER_ADMIN' && data.user.role !== 'ADMIN') {
+        throw new Error('این شماره موبایل دسترسی مدیریت ندارد.');
+      }
+      localStorage.setItem('hamsookala_access_token', data.accessToken);
+      localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
+      localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
+      notifyAuthChanged();
+      setAuthorized('yes');
+      await loadAdminData(data.accessToken);
+    } catch (caught) {
+      setErr(caught instanceof Error ? caught.message : 'کد نامعتبر است');
+    } finally {
+      setLoading(false);
     }
-    localStorage.setItem('hamsookala_access_token', data.accessToken);
-    localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
-    localStorage.setItem('hamsookala_user', JSON.stringify(data.user));
-    notifyAuthChanged();
-    setAuthorized('yes');
-    loadAdminData(data.accessToken);
   }
 
   async function saveManualRate(e: React.FormEvent) {
     e.preventDefault();
     setErr('');
     setMsg('');
-    const token = localStorage.getItem('hamsookala_access_token') || '';
-    const res = await fetch('/api/v1/admin/exchange-rate/manual', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({ rate: manualRate }),
-    });
-    const data = await res.json();
-    if (!res.ok) return setErr(data.message || 'خطا در ثبت نرخ');
-    setCurrentRate(data.rate);
-    setManualRate('');
-    setMsg('نرخ درهم با موفقیت ثبت شد.');
+    setLoading(true);
+    try {
+      const token = localStorage.getItem('hamsookala_access_token') || '';
+      const res = await fetch(getApiUrl('/admin/exchange-rate/manual'), {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ rate: manualRate }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(apiError(data, 'خطا در ثبت نرخ'));
+      setCurrentRate(data.rate);
+      setManualRate('');
+      setMsg('نرخ درهم با موفقیت ثبت شد.');
+    } catch (caught) {
+      setErr(caught instanceof Error ? caught.message : 'خطا در ثبت نرخ');
+    } finally {
+      setLoading(false);
+    }
   }
 
   function logout() {
@@ -173,8 +217,8 @@ export default function AdminDashboardPage() {
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-left text-sm focus:border-blue-600 focus:outline-none"
                 required
               />
-              <button className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800">
-                دریافت کد تأیید مدیر
+              <button disabled={loading} className="w-full rounded-xl bg-slate-900 py-2.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60">
+                {loading ? 'در حال ارسال…' : 'دریافت کد تأیید مدیر'}
               </button>
             </form>
           ) : (
@@ -188,11 +232,20 @@ export default function AdminDashboardPage() {
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-center text-lg tracking-widest focus:border-blue-600 focus:outline-none"
                 required
               />
-              <button className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
-                تأیید و ورود به پنل
+              <button disabled={loading} className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-60">
+                {loading ? 'در حال بررسی…' : 'تأیید و ورود به پنل'}
               </button>
+              <div className="grid grid-cols-2 gap-2">
+                <button type="button" disabled={loading} onClick={resendCode} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60">
+                  {loading ? 'در حال ارسال…' : 'ارسال مجدد کد'}
+                </button>
+                <button type="button" disabled={loading} onClick={() => { setStep('phone'); setCode(''); setMsg(''); setErr(''); }} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60">
+                  تغییر شماره موبایل
+                </button>
+              </div>
             </form>
           )}
+          <Link href="/" className="mt-6 block text-center text-xs font-semibold text-slate-500 hover:text-brand-700">بازگشت به صفحه اصلی</Link>
         </div>
       </main>
     );
