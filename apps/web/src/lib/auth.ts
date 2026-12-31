@@ -1,5 +1,5 @@
-'use client';
-
+// Shared by browser components and server catalog loaders. Every browser API
+// access is guarded so importing this module during SSR remains safe.
 export interface StoredUser {
   id?: string;
   phone?: string;

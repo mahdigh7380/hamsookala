@@ -43,6 +43,10 @@ export interface CatalogProduct {
   stockQuantity?: number | null;
   isAvailable: boolean;
   isFeatured?: boolean;
+  amazingDiscountPercent?: number;
+  isAmazing?: boolean;
+  originalCashPriceToman?: number | null;
+  originalChequePriceToman?: number | null;
   brand?: string | null;
   model?: string | null;
   weightGrams?: number | null;
@@ -84,6 +88,18 @@ const localCategories: CatalogCategory[] = localData.categories.map((category) =
   ...category,
   imageUrl: category.imageUrl || category.image || '/categories/cat-other.jpg',
 }));
+
+function descendantCategoryIds(categories: CatalogCategory[], categoryId: string): Set<string> {
+  const result = new Set<string>();
+  const pending = [categoryId];
+  while (pending.length) {
+    const current = pending.pop()!;
+    if (result.has(current)) continue;
+    result.add(current);
+    categories.filter((item) => item.parentId === current).forEach((item) => pending.push(item.id));
+  }
+  return result;
+}
 
 const localProducts: CatalogProduct[] = localData.products.map((product) => ({
   ...product,
@@ -127,6 +143,10 @@ function scrubValue(value: unknown, allowed: boolean, key = ''): unknown {
 
 function stripPrices(product: CatalogProduct, allowed: boolean): CatalogProduct {
   const clean = scrubValue(product, allowed) as CatalogProduct;
+  if (!allowed || !product.pricesVisible) {
+    delete clean.originalCashPriceToman;
+    delete clean.originalChequePriceToman;
+  }
   if (allowed && product.pricesVisible) return clean;
   const { cashPriceToman: _cashPrice, chequePriceToman: _chequePrice, ...withoutPrices } = clean;
   return {
@@ -154,12 +174,14 @@ function normalizeApiProduct(product: any): CatalogProduct {
     name: String(product.name ?? ''),
     description: product.description || null,
     category: product.category || null,
-    categoryId: product.categoryId,
+    categoryId: product.categoryId || product.category?.id,
     categoryName: product.categoryName,
     images: Array.isArray(product.images) ? product.images : [],
     stockQuantity: product.stockQuantity ?? null,
     isAvailable: product.isAvailable !== false,
     isFeatured: Boolean(product.isFeatured),
+    amazingDiscountPercent: Number(product.amazingDiscountPercent || 0),
+    isAmazing: Boolean(product.isAmazing || Number(product.amazingDiscountPercent || 0) > 0),
     brand: product.brand || null,
     model: product.model || null,
     weightGrams: product.weightGrams ?? null,
@@ -171,6 +193,10 @@ function normalizeApiProduct(product: any): CatalogProduct {
     ...(allowed && product.pricesVisible ? {
       cashPriceToman: product.cashPriceToman ?? null,
       chequePriceToman: product.chequePriceToman ?? null,
+      ...(Number(product.amazingDiscountPercent || 0) > 0 ? {
+        originalCashPriceToman: product.originalCashPriceToman ?? null,
+        originalChequePriceToman: product.originalChequePriceToman ?? null,
+      } : {}),
     } : {}),
     currency: product.currency,
     priceLevel: product.priceLevel,
@@ -207,8 +233,10 @@ function localResponse(query: URLSearchParams): CatalogResponse {
   const attribute = query.get('attribute') || '';
   const value = (query.get('value') || '').toLocaleLowerCase('fa');
   const brand = (query.get('brand') || '').toLocaleLowerCase('fa');
+  const amazingOnly = query.get('amazing') === 'true';
   let items = localProducts.filter((product) => {
     if (categoryIds.size && !categoryIds.has(product.categoryId || product.category?.id || '')) return false;
+    if (amazingOnly && Number(product.amazingDiscountPercent || 0) <= 0) return false;
     if (search) {
       const haystack = [product.sku, product.name, product.description, product.brand, product.model, ...Object.entries(product.attributes).flat()]
         .join(' ').toLocaleLowerCase('fa');
@@ -252,7 +280,7 @@ function localResponse(query: URLSearchParams): CatalogResponse {
     filters,
     categories: localCategories.map((item) => ({
       ...item,
-      productCount: localProducts.filter((product) => product.categoryId === item.id).length,
+      productCount: localProducts.filter((product) => descendantCategoryIds(localCategories, item.id).has(product.categoryId || product.category?.id || '')).length,
     })),
     source: 'local',
     warning: 'کاتالوگ از فایل Excel بارگذاری شد؛ برای قیمت‌های سطح همکاری وارد شوید.',

@@ -227,6 +227,8 @@ model Product {
   isActive        Boolean               @default(true)
   isAvailable     Boolean               @default(true)
   isFeatured      Boolean               @default(false)
+  // 0 disables the amazing-products offer; 1–100 selects a percentage discount.
+  amazingDiscountPercent Int              @default(0)
   sortOrder       Int                   @default(0)
   brand           String?
   model           String?

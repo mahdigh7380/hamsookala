@@ -1,5 +1,9 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
+# Next bakes rewrites during `next build`; use the Compose API hostname here,
+# not the runner's localhost, or browser API requests will target the web container.
+ENV API_INTERNAL_URL=http://api:4000 \
+    NEXT_PUBLIC_API_URL=/api/v1
 
 COPY package.json ./
 COPY packages/shared/package.json ./packages/shared/

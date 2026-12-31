@@ -38,15 +38,15 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
         <div className="absolute inset-0 bg-gradient-to-t from-brand-950/60 via-transparent to-transparent" />
       </div>
 
-      <div className="container-page relative flex min-h-[430px] items-center py-16 sm:min-h-[480px] sm:py-20">
+      <div className="container-page relative flex min-h-[320px] items-center py-10 sm:min-h-[360px] sm:py-12">
         <div key={slide.id} className="max-w-2xl animate-fade-up text-white">
-          <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-4 py-2 text-xs font-semibold text-brand-100 backdrop-blur">
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold text-brand-100 backdrop-blur">
             <Icon name="sparkles" className="h-4 w-4 text-accent-300" />
             {config.brand.heroBadge}
           </div>
-          <h1 className="text-3xl font-black leading-[1.35] tracking-tight sm:text-5xl sm:leading-[1.3]">{slide.title}</h1>
-          {slide.subtitle && <p className="mt-5 max-w-xl text-base leading-8 text-brand-100 sm:text-lg">{slide.subtitle}</p>}
-          <div className="mt-8 flex flex-wrap items-center gap-3">
+          <h1 className="text-2xl font-black leading-[1.35] tracking-tight sm:text-4xl sm:leading-[1.3]">{slide.title}</h1>
+          {slide.subtitle && <p className="mt-3 max-w-xl text-sm leading-7 text-brand-100 sm:text-base">{slide.subtitle}</p>}
+          <div className="mt-5 flex flex-wrap items-center gap-3">
             {slide.cta && slide.href && (
               <Link href={slide.href} className="btn-accent !px-6 !py-3.5">
                 {slide.cta}
@@ -58,7 +58,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
               مشاهده همه کالاها
             </Link>
           </div>
-          <div className="mt-8 flex items-center gap-3 text-xs text-brand-200">
+          <div className="mt-5 flex items-center gap-3 text-xs text-brand-200">
             <span className="flex items-center gap-1.5"><Icon name="shield" className="h-4 w-4" /> کالای اصل</span>
             <span className="h-4 w-px bg-white/20" />
             <span className="flex items-center gap-1.5"><Icon name="truck" className="h-4 w-4" /> تحویل سریع</span>
@@ -66,7 +66,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
         </div>
       </div>
 
-      <div className="container-page absolute inset-x-0 bottom-6 flex items-center justify-between">
+      <div className="container-page absolute inset-x-0 bottom-4 flex items-center justify-between">
         <div className="flex items-center gap-2" aria-label="انتخاب بنر">
           {items.map((item, index) => (
             <button

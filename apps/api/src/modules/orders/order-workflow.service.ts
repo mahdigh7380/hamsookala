@@ -4,7 +4,7 @@ import Decimal from 'decimal.js';
 import { PriceLevel, RoleCode } from '@hamsookala/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
-import { PricingEngineService } from '../pricing/pricing-engine.service';
+import { applyDiscountPercent, PricingEngineService } from '../pricing/pricing-engine.service';
 import { ExchangeRateService } from '../exchange-rate/exchange-rate.service';
 import { LedgerService } from '../ledger/ledger.service';
 import { SettlementService } from '../payments/settlement.service';
@@ -83,8 +83,11 @@ export class OrderWorkflowService {
           isAvailable: true,
           OR: [{ id: item.modelId }, { sku: item.modelId }, { slug: item.modelId }],
         },
+        include: { category: true },
       });
-      if (!product) throw new BadRequestException(`محصول ${item.modelId} در کاتالوگ فعال نیست`);
+      if (!product || product.category?.isActive === false) {
+        throw new BadRequestException(`محصول ${item.modelId} در کاتالوگ فعال نیست`);
+      }
       const variants = Array.isArray(product.variants) ? product.variants as any[] : [];
       let variant: any = null;
       if (variants.length) {
@@ -110,6 +113,10 @@ export class OrderWorkflowService {
       } else {
         const explicitProductPrice = pricingBasis === 'CASH' ? product.cashPriceToman : product.chequePriceToman;
         if (explicitProductPrice !== null && explicitProductPrice !== undefined) unitPrice = this.number(explicitProductPrice);
+      }
+      const discountPercent = Number(product.amazingDiscountPercent || 0);
+      if (unitPrice && discountPercent > 0) {
+        unitPrice = applyDiscountPercent(unitPrice, discountPercent);
       }
       if (!unitPrice || unitPrice.lte(0)) throw new BadRequestException(`قیمت ${product.name} برای این روش پرداخت ثبت نشده است`);
       const lineTotal = unitPrice.mul(item.quantity);

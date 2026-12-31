@@ -1,11 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { notifyAuthChanged, setAuthNotice } from '@/lib/auth';
 import { getApiUrl } from '@/lib/api-url';
 import { normalizeDigits } from '@/lib/format';
 import { userStatusLabel, userUsername } from '@/lib/user-labels';
+
+function apiError(data: any, fallback: string): string {
+  return Array.isArray(data?.message) ? data.message.join(' ') : data?.message || fallback;
+}
 
 export default function LoginPage() {
   const router = useRouter();
@@ -16,8 +21,7 @@ export default function LoginPage() {
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function handleRequestOtp(event: React.FormEvent) {
-    event.preventDefault();
+  async function requestCode(): Promise<boolean> {
     setError('');
     setMessage('');
     setLoading(true);
@@ -28,18 +32,28 @@ export default function LoginPage() {
         body: JSON.stringify({ phone }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || 'خطا در ارسال کد تأیید');
+      if (!response.ok) throw new Error(apiError(data, 'خطا در ارسال کد تأیید'));
       setStep('otp');
-      setMessage(
-        data.devCode
-          ? `کد ارسال شد (حالت توسعه: ${data.devCode})`
-          : 'کد تأیید به شماره موبایل شما ارسال شد',
-      );
+      setMessage(data.devCode
+        ? `کد ارسال شد (حالت توسعه: ${data.devCode})`
+        : 'کد تأیید به شماره موبایل شما ارسال شد');
+      return true;
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'ارتباط با سامانه برقرار نشد.');
+      return false;
     } finally {
       setLoading(false);
     }
+  }
+
+  async function handleRequestOtp(event: React.FormEvent) {
+    event.preventDefault();
+    await requestCode();
+  }
+
+  async function handleResendCode() {
+    const sent = await requestCode();
+    if (sent) setCode('');
   }
 
   async function handleVerifyOtp(event: React.FormEvent) {
@@ -54,7 +68,7 @@ export default function LoginPage() {
         body: JSON.stringify({ phone, code }),
       });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.message || 'کد تأیید نامعتبر است');
+      if (!response.ok) throw new Error(apiError(data, 'کد تأیید نامعتبر است'));
 
       window.localStorage.setItem('hamsookala_access_token', data.accessToken);
       window.localStorage.setItem('hamsookala_refresh_token', data.refreshToken);
@@ -133,9 +147,17 @@ export default function LoginPage() {
             <button type="submit" disabled={loading} className="w-full rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60">
               {loading ? 'در حال بررسی…' : 'تأیید و ادامه'}
             </button>
-            <button type="button" onClick={() => { setStep('phone'); setCode(''); setMessage(''); }} className="w-full text-xs font-semibold text-slate-500 hover:text-slate-800">تغییر شماره موبایل</button>
+            <div className="grid grid-cols-2 gap-2">
+              <button type="button" disabled={loading} onClick={handleResendCode} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60">
+                {loading ? 'در حال ارسال…' : 'ارسال مجدد کد'}
+              </button>
+              <button type="button" disabled={loading} onClick={() => { setStep('phone'); setCode(''); setMessage(''); setError(''); }} className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:opacity-60">
+                تغییر شماره موبایل
+              </button>
+            </div>
           </form>
         )}
+        <Link href="/" className="mt-6 block text-center text-xs font-semibold text-slate-500 hover:text-brand-700">بازگشت به صفحه اصلی</Link>
       </div>
     </main>
   );

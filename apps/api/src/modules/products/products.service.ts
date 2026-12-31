@@ -6,7 +6,7 @@ import {
 } from '@nestjs/common';
 import { PriceLevel } from '@hamsookala/shared';
 import { PrismaService } from '../../common/prisma/prisma.service';
-import { PricingEngineService } from '../pricing/pricing-engine.service';
+import { applyDiscountPercent, PricingEngineService } from '../pricing/pricing-engine.service';
 import { ExchangeRateService } from '../exchange-rate/exchange-rate.service';
 import { AuthenticatedUser } from '../../common/decorators/auth.decorators';
 import { CreateProductDto, UpdateProductDto } from './dto/product.dto';
@@ -21,6 +21,7 @@ export interface CatalogQuery {
   value?: string;
   brand?: string;
   inStock?: string | boolean;
+  amazing?: string | boolean;
   page?: number | string;
   limit?: number | string;
   sort?: string;
@@ -140,6 +141,10 @@ export class ProductsService {
 
   private serializeProduct(product: ProductRecord, user?: AuthenticatedUser, rateInfo?: any) {
     const canSeePrices = this.canSeePrices(user);
+    const rawDiscount = Number(product.amazingDiscountPercent || 0);
+    const discountPercent = Number.isFinite(rawDiscount)
+      ? Math.min(100, Math.max(0, rawDiscount))
+      : 0;
     const attributes = asObject(product.attributes);
     const level = (user?.priceLevel as PriceLevel) || PriceLevel.LEVEL_3;
     let prices: any = {
@@ -175,6 +180,18 @@ export class ProductsService {
           priceLevel: level,
         };
       }
+      if (prices.pricesVisible && discountPercent > 0) {
+        // Keep the regular price only for an approved account, then show the
+        // discounted amount as the actual customer price.
+        prices.originalCashPriceToman = prices.cashPriceToman ?? null;
+        prices.originalChequePriceToman = prices.chequePriceToman ?? null;
+        prices.cashPriceToman = prices.cashPriceToman === null || prices.cashPriceToman === undefined
+          ? null
+          : Number(applyDiscountPercent(prices.cashPriceToman, discountPercent));
+        prices.chequePriceToman = prices.chequePriceToman === null || prices.chequePriceToman === undefined
+          ? null
+          : Number(applyDiscountPercent(prices.chequePriceToman, discountPercent));
+      }
     }
 
     const safeAttributes = scrubPublicValue(attributes, canSeePrices) as Record<string, string>;
@@ -185,6 +202,12 @@ export class ProductsService {
     const variants = (scrubPublicValue(asArray(product.variants), canSeePrices) as any[]).map((variant: any) => {
       if (!canSeePrices) {
         for (const key of ['priceToman', 'cashPriceToman', 'chequePriceToman', 'aedBasePrice']) delete variant[key];
+      } else if (discountPercent > 0) {
+        for (const key of ['priceToman', 'cashPriceToman', 'chequePriceToman']) {
+          if (variant[key] !== null && variant[key] !== undefined && variant[key] !== '') {
+            variant[key] = Number(applyDiscountPercent(variant[key], discountPercent));
+          }
+        }
       }
       return variant;
     });
@@ -195,6 +218,7 @@ export class ProductsService {
       slug: product.slug || product.sku,
       name: scrubPublicValue(product.name, canSeePrices) as string,
       description: safeDescription,
+      categoryId: product.categoryId || product.category?.id || null,
       category: product.category
         ? {
             id: product.category.id,
@@ -207,6 +231,8 @@ export class ProductsService {
       stockQuantity: product.stockQuantity,
       isAvailable: product.isAvailable,
       isFeatured: Boolean(product.isFeatured),
+      amazingDiscountPercent: discountPercent,
+      isAmazing: discountPercent > 0,
       brand: scrubPublicValue(product.brand || attributes['برند'] || null, canSeePrices) as string | null,
       model: scrubPublicValue(product.model || attributes['مدل'] || null, canSeePrices) as string | null,
       weightGrams: product.weightGrams === null || product.weightGrams === undefined
@@ -220,10 +246,32 @@ export class ProductsService {
     };
   }
 
+  private categoryHierarchy(categories: CategoryRecord[]) {
+    const childrenByParent = new Map<string, string[]>();
+    for (const category of categories) {
+      if (!category.parentId) continue;
+      const siblings = childrenByParent.get(category.parentId) || [];
+      siblings.push(category.id);
+      childrenByParent.set(category.parentId, siblings);
+    }
+    const withDescendants = (categoryId: string): Set<string> => {
+      const result = new Set<string>();
+      const pending = [categoryId];
+      while (pending.length) {
+        const current = pending.pop()!;
+        if (result.has(current)) continue;
+        result.add(current);
+        pending.push(...(childrenByParent.get(current) || []));
+      }
+      return result;
+    };
+    return { withDescendants };
+  }
+
   private async allActiveProducts(categoryIds?: string[]): Promise<ProductRecord[]> {
-    const where: any = { deletedAt: null, isActive: true };
+    const where: any = { deletedAt: null, isActive: true, isAvailable: true };
     if (categoryIds?.length) where.categoryId = { in: categoryIds };
-    return this.prisma.product.findMany({
+    const products = await this.prisma.product.findMany({
       where,
       include: {
         category: true,
@@ -231,6 +279,9 @@ export class ProductsService {
       },
       orderBy: { createdAt: 'desc' },
     });
+    // Uncategorized products remain visible, but products assigned to an
+    // inactive category must not leak into the public catalog.
+    return products.filter((product: ProductRecord) => !product.category || product.category.isActive !== false);
   }
 
   async listCatalog(user: AuthenticatedUser | undefined, query: CatalogQuery = {}) {
@@ -239,31 +290,17 @@ export class ProductsService {
       orderBy: { sortOrder: 'asc' },
     });
     const categoryBySlug = new Map(categories.map((category) => [category.slug, category]));
+    const { withDescendants } = this.categoryHierarchy(categories);
     const requestedCategorySlug = query.categorySlug || query.cat || query.category;
     const requestedCategory = requestedCategorySlug
       ? categoryBySlug.get(requestedCategorySlug)
       : categories.find((category) => category.id === query.categoryId);
-    const categoryIds = new Set<string>();
-    if (requestedCategory) {
-      // Include every descendant, not only direct children. Category editing
-      // supports arbitrary depth, so filtering must follow the same hierarchy.
-      const childrenByParent = new Map<string, string[]>();
-      for (const category of categories) {
-        if (!category.parentId) continue;
-        const siblings = childrenByParent.get(category.parentId) || [];
-        siblings.push(category.id);
-        childrenByParent.set(category.parentId, siblings);
-      }
-      const pending = [requestedCategory.id];
-      const visited = new Set<string>();
-      while (pending.length) {
-        const categoryId = pending.pop()!;
-        if (visited.has(categoryId)) continue;
-        visited.add(categoryId);
-        categoryIds.add(categoryId);
-        pending.push(...(childrenByParent.get(categoryId) || []));
-      }
-    } else if (requestedCategorySlug || query.categoryId) {
+    // Include every descendant, not only direct children. The same hierarchy
+    // is used for filtering and for the counts shown in the navigation.
+    const categoryIds = requestedCategory
+      ? withDescendants(requestedCategory.id)
+      : new Set<string>();
+    if (!requestedCategory && (requestedCategorySlug || query.categoryId)) {
       categoryIds.add('__invalid_category__');
     }
 
@@ -277,9 +314,11 @@ export class ProductsService {
     const attributeKey = query.attribute?.trim();
     const attributeValue = query.value?.trim().toLocaleLowerCase('fa') || '';
     const inStock = query.inStock === true || query.inStock === 'true';
+    const amazingOnly = query.amazing === true || query.amazing === 'true';
 
     let filtered = products.filter((product) => {
       if (categoryIds.size && !categoryIds.has(product.categoryId)) return false;
+      if (amazingOnly && Number(product.amazingDiscountPercent || 0) <= 0) return false;
       const view: any = this.serializeProduct(product, user, rateInfo);
       const searchable = [
         product.sku,
@@ -338,6 +377,13 @@ export class ProductsService {
         .slice(0, 100),
     })).sort((a, b) => a.key.localeCompare(b.key, 'fa'));
 
+    const categoryProductCounts = new Map(
+      categories.map((category) => [
+        category.id,
+        products.filter((product) => withDescendants(category.id).has(product.categoryId)).length,
+      ]),
+    );
+
     return {
       items,
       total,
@@ -352,7 +398,7 @@ export class ProductsService {
         parentId: category.parentId || null,
         description: scrubPublicValue(category.description, this.canSeePrices(user)) as string | null,
         imageUrl: category.imageUrl,
-        productCount: products.filter((product) => product.categoryId === category.id).length,
+        productCount: categoryProductCounts.get(category.id) || 0,
       })),
     };
   }
@@ -385,6 +431,7 @@ export class ProductsService {
       where: {
         deletedAt: null,
         isActive: true,
+        isAvailable: true,
         OR: [{ slug: identifier }, { sku: identifier }, { id: identifier }],
       },
       include: {
@@ -392,7 +439,7 @@ export class ProductsService {
         images: { orderBy: { sortOrder: 'asc' } },
       },
     });
-    if (!product) return null;
+    if (!product || product.category?.isActive === false) return null;
     const rateInfo = await this.rateFor(user);
     return this.serializeProduct(product, user, rateInfo);
   }
@@ -419,6 +466,7 @@ export class ProductsService {
           model: dto.model,
           weightGrams: dto.weightGrams,
           isFeatured: dto.isFeatured ?? false,
+          amazingDiscountPercent: dto.amazingDiscountPercent ?? 0,
           sortOrder: dto.sortOrder ?? 0,
         } as any,
       });
@@ -460,6 +508,7 @@ export class ProductsService {
           model: dto.model,
           weightGrams: dto.weightGrams,
           isFeatured: dto.isFeatured,
+          amazingDiscountPercent: dto.amazingDiscountPercent,
           sortOrder: dto.sortOrder,
         } as any,
       });
@@ -499,10 +548,11 @@ export class ProductsService {
     const [categories, products] = await Promise.all([
       this.prisma.category.findMany({ where: { isActive: true }, orderBy: { sortOrder: 'asc' } }),
       this.prisma.product.findMany({
-        where: { deletedAt: null, isActive: true },
+        where: { deletedAt: null, isActive: true, isAvailable: true },
         select: { categoryId: true },
       }),
     ]);
+    const { withDescendants } = this.categoryHierarchy(categories);
     return categories.map((category: CategoryRecord) => ({
       id: category.id,
       name: scrubPublicValue(category.name, false) as string,
@@ -511,7 +561,7 @@ export class ProductsService {
       description: scrubPublicValue(category.description, false) as string | null,
       imageUrl: category.imageUrl,
       sortOrder: category.sortOrder,
-      productCount: products.filter((product: any) => product.categoryId === category.id).length,
+      productCount: products.filter((product: any) => withDescendants(category.id).has(product.categoryId)).length,
       children: categories
         .filter((child: CategoryRecord) => child.parentId === category.id)
         .map((child: CategoryRecord) => child.slug),

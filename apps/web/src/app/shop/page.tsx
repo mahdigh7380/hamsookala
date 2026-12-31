@@ -3,6 +3,8 @@ import { Suspense } from 'react';
 import { CatalogBrowser } from '@/components/catalog-browser';
 import { fetchCatalog } from '@/lib/catalog';
 
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'فروشگاه عمده لوازم جانبی موبایل',
   description: 'کاتالوگ Excel همسوکالا برای خرید عمده کابل، شارژر، تبدیل، هدفون، پاوربانک و لوازم جانبی موبایل با قیمت برای مشتریان تاییدشده.',

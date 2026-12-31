@@ -13,6 +13,7 @@ export function ProductCard({ product }: { product: CatalogProduct | (CatalogPro
       <Link href={href} className="relative block aspect-[4/3] overflow-hidden bg-brand-50">
         <img src={image} alt={name} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-105" />
         {product.isFeatured && <span className="absolute right-3 top-3 rounded-full bg-accent-500 px-3 py-1 text-xs font-bold text-white shadow-sm">پیشنهاد همسوکالا</span>}
+        {(product.isAmazing || Number(product.amazingDiscountPercent || 0) > 0) && <span className="absolute left-3 top-3 rounded-full bg-rose-600 px-3 py-1 text-xs font-bold text-white shadow-sm">شگفت‌انگیزها · {formatNumber(Number(product.amazingDiscountPercent || 0))}٪</span>}
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <Link href={href} className="text-sm font-extrabold leading-6 text-ink transition hover:text-brand-700">{name}</Link>
@@ -25,6 +26,7 @@ export function ProductCard({ product }: { product: CatalogProduct | (CatalogPro
             {product.pricesVisible && product.cashPriceToman !== null && product.cashPriceToman !== undefined ? (
               <>
                 <p className="text-[11px] text-slate-400">قیمت عمده</p>
+                {product.originalCashPriceToman !== null && product.originalCashPriceToman !== undefined && product.originalCashPriceToman > product.cashPriceToman && <p className="mt-1 text-[11px] text-slate-400 line-through">{formatToman(product.originalCashPriceToman)}</p>}
                 <p className="mt-1 text-sm font-extrabold text-brand-700">{formatToman(product.cashPriceToman)}</p>
               </>
             ) : (

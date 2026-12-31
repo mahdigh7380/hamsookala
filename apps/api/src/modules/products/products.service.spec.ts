@@ -75,4 +75,64 @@ describe('ProductsService price visibility', () => {
     expect(result.items).toHaveLength(1);
     expect(result.items[0].sku).toBe('1446');
   });
+
+  it('keeps deal metadata public without leaking regular or discounted prices to guests', async () => {
+    prisma.product.findFirst.mockResolvedValueOnce({ ...product, amazingDiscountPercent: 15 });
+    const result: any = await service.getProduct('1446');
+    const payload = JSON.stringify(result);
+    expect(result.categoryId).toBe('cable');
+    expect(result.amazingDiscountPercent).toBe(15);
+    expect(result.isAmazing).toBe(true);
+    expect(result.pricesVisible).toBe(false);
+    expect(payload).not.toContain('originalCashPriceToman');
+    expect(payload).not.toContain('319600');
+    expect(payload).not.toContain('367200');
+  });
+
+  it('returns discounted customer prices and variant prices to approved accounts', async () => {
+    prisma.product.findFirst.mockResolvedValueOnce({ ...product, amazingDiscountPercent: 15 });
+    const result: any = await service.getProduct('1446', { id: 'u1', status: 'APPROVED', priceLevel: 'LEVEL_1' } as any);
+    expect(result.cashPriceToman).toBe(319600);
+    expect(result.chequePriceToman).toBe(367200);
+    expect(result.originalCashPriceToman).toBe(376000);
+    expect(result.originalChequePriceToman).toBe(432000);
+    expect(result.variants[0].priceToman).toBe(319600);
+  });
+
+  it('filters only positively discounted products for amazing products', async () => {
+    prisma.product.findMany.mockResolvedValueOnce([{ ...product, amazingDiscountPercent: 15 }]);
+    const selected = await service.listCatalog(undefined, { amazing: 'true' });
+    expect(selected.total).toBe(1);
+    expect(selected.items[0].amazingDiscountPercent).toBe(15);
+
+    prisma.product.findMany.mockResolvedValueOnce([product]);
+    const empty = await service.listCatalog(undefined, { amazing: 'true' });
+    expect(empty.total).toBe(0);
+    expect(empty.items).toHaveLength(0);
+  });
+
+  it('excludes products from inactive categories and queries only available products', async () => {
+    prisma.product.findMany.mockResolvedValueOnce([
+      product,
+      { ...product, id: 'hidden', category: { ...cableCategory, isActive: false } },
+    ]);
+    const result = await service.listCatalog(undefined, {});
+    expect(result.total).toBe(1);
+    expect(result.items.map((item) => item.id)).toEqual(['p1']);
+    expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ isAvailable: true, isActive: true, deletedAt: null }),
+    }));
+  });
+
+  it('counts visible descendant products in parent category navigation', async () => {
+    const parent = { ...cableCategory, id: 'parent', slug: 'parent' };
+    const child = { ...otherCategory, id: 'child', slug: 'child', parentId: 'parent' };
+    prisma.category.findMany.mockResolvedValueOnce([parent, child]);
+    prisma.product.findMany.mockResolvedValueOnce([{ categoryId: 'child' }]);
+    const result = await service.listCategories();
+    expect(result.map((category) => category.productCount)).toEqual([1, 1]);
+    expect(prisma.product.findMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({ isAvailable: true, isActive: true, deletedAt: null }),
+    }));
+  });
 });

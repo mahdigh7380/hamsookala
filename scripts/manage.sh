@@ -26,8 +26,13 @@ update_env_key() {
 deploy_update() {
   cd "${APP_DIR}"
   git pull
-  docker compose up -d --build
-  docker compose exec -w /app/apps/api api npx prisma db push
+  # Build first, then prepare the legacy schema before starting the new API.
+  # The preparation is idempotent and never resets or deletes existing data.
+  docker compose build api web
+  docker compose up -d postgres redis
+  docker compose run --rm --no-deps -w /app/apps/api api node prisma/prepare-database.js
+  docker compose run --rm --no-deps -w /app/apps/api api npx prisma db push
+  docker compose up -d
   docker compose exec -w /app/apps/api api node dist/prisma/seed.js
   echo "Berooz-resani va deploy ba movafaghiat anjam shod."
 }
