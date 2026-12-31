@@ -22,6 +22,19 @@ export enum PriceLevel {
   LEVEL_3 = 'LEVEL_3',
 }
 
+/**
+ * A stable, phone-independent identifier used only while an older row is
+ * waiting for the username migration to finish. Persisted usernames always
+ * win; this value is never derived from the phone number.
+ */
+export function usernameFromId(id: string): string {
+  return `user_${id.slice(-12)}`;
+}
+
+export function usernameFor(user: { id: string; username?: string | null }): string {
+  return user.username?.trim() || usernameFromId(user.id);
+}
+
 export const CURRENCY_UNIT = 'TOMAN' as const;
 
 export const FINANCIAL_DEFAULTS = {

@@ -16,7 +16,10 @@ export function ProductCard({ product }: { product: CatalogProduct | (CatalogPro
       </Link>
       <div className="flex flex-1 flex-col p-4">
         <Link href={href} className="text-sm font-extrabold leading-6 text-ink transition hover:text-brand-700">{name}</Link>
-        <p className="mt-1 truncate text-xs text-slate-400" dir="ltr">{product.sku}</p>
+        <p className="mt-1 text-xs text-slate-400">کد کالا: <span dir="ltr">{product.sku}</span></p>
+        <p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-slate-500">
+          {product.description?.split('\n')[0] || 'برای دیدن مشخصات و شرایط سفارش، جزئیات کالا را باز کنید.'}
+        </p>
         <div className="mt-auto flex items-end justify-between gap-2 pt-4">
           <div>
             {product.pricesVisible && product.cashPriceToman !== null && product.cashPriceToman !== undefined ? (

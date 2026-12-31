@@ -1,7 +1,7 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
 import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { RoleCode } from '@hamsookala/shared';
-import { AuthenticatedUser, CurrentUser, Public, RequirePermissions, Roles } from '../../common/decorators/auth.decorators';
+import { AuthenticatedUser, CurrentUser, AllowMembershipStatuses, Public, RequirePermissions, Roles } from '../../common/decorators/auth.decorators';
 import { CreateOrderIntakeDto } from './dto/order-intake.dto';
 import { CheckoutDto, OrderRevisionDto, PaymentDto, RejectPaymentDto, ShipOrderDto } from './dto/checkout.dto';
 import { OrderIntakeService } from './order-intake.service';
@@ -39,6 +39,7 @@ export class OrdersController {
   }
 
   @Get('me')
+  @AllowMembershipStatuses('PENDING', 'APPROVED')
   @ApiOperation({ summary: 'سفارش‌های کاربر جاری' })
   myOrders(@CurrentUser() user: AuthenticatedUser) {
     return this.workflow.listForUser(user);
@@ -110,6 +111,7 @@ export class OrdersController {
   }
 
   @Get(':id')
+  @AllowMembershipStatuses('PENDING', 'APPROVED')
   detail(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
     return this.workflow.detail(id, user);
   }

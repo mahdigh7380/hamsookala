@@ -1,13 +1,21 @@
 import { Prisma, PrismaClient } from '@prisma/client';
 import { RoleCode } from '@hamsookala/shared';
+import { createPrismaPgAdapter } from '../src/common/prisma/prisma.adapter';
+import { loadPrismaEnv } from '../src/common/prisma/prisma.env';
 
-const prisma = new PrismaClient();
+loadPrismaEnv();
+
+const connectionString = process.env.DATABASE_URL;
+if (!connectionString) throw new Error('DATABASE_URL is required');
+const prisma = new PrismaClient({
+  adapter: createPrismaPgAdapter(connectionString),
+});
 
 const INITIAL_ROLES = [
   { code: RoleCode.SUPER_ADMIN, nameFa: 'مدیر ارشد (Super Admin)', description: 'دسترسی کامل به تمام ماژول‌ها و تنظیمات امنیتی' },
   { code: RoleCode.ADMIN, nameFa: 'مدیر سیستم', description: 'مدیریت کاربران، محصولات، سفارش‌ها و گزارش‌ها' },
   { code: RoleCode.ACCOUNTANT, nameFa: 'حسابدار', description: 'مدیریت پرداخت‌ها، چک‌ها، کیف پول و دفتر کل' },
-  { code: RoleCode.WAREHOUSE_OPERATOR, nameFa: 'مسئول انبار', description: 'مشاهده فاکتورها و جمع‌آوری کالا بر اساس SKU' },
+  { code: RoleCode.WAREHOUSE_OPERATOR, nameFa: 'مسئول انبار', description: 'مشاهده فاکتورها و جمع‌آوری کالا بر اساس کد کالا' },
   { code: RoleCode.SALES_MANAGER, nameFa: 'مدیر فروش', description: 'مدیریت سفارش‌ها، مشتریان و شبکه فروش' },
   { code: RoleCode.CUSTOMER, nameFa: 'مشتری / همکار', description: 'مغازه‌دار یا همکار عمده‌فروش' },
 ];
@@ -140,12 +148,12 @@ async function main() {
   }
 
   const TEST_USERS = [
-    { phone: '09100000001', fullName: 'مدیر ارشد تست', roleCode: RoleCode.SUPER_ADMIN, status: 'APPROVED' as const },
-    { phone: '09100000002', fullName: 'مدیر سیستم تست', roleCode: RoleCode.ADMIN, status: 'APPROVED' as const },
-    { phone: '09100000003', fullName: 'حسابدار تست', roleCode: RoleCode.ACCOUNTANT, status: 'APPROVED' as const },
-    { phone: '09100000004', fullName: 'مسئول انبار تست', roleCode: RoleCode.WAREHOUSE_OPERATOR, status: 'APPROVED' as const },
-    { phone: '09100000005', fullName: 'مدیر فروش تست', roleCode: RoleCode.SALES_MANAGER, status: 'APPROVED' as const },
-    { phone: '09100000006', fullName: 'مشتری همکار تست', roleCode: RoleCode.CUSTOMER, status: 'APPROVED' as const },
+    { phone: '09100000001', username: 'super_admin_test', fullName: 'مدیر ارشد تست', roleCode: RoleCode.SUPER_ADMIN, status: 'APPROVED' as const },
+    { phone: '09100000002', username: 'admin_test', fullName: 'مدیر سیستم تست', roleCode: RoleCode.ADMIN, status: 'APPROVED' as const },
+    { phone: '09100000003', username: 'accountant_test', fullName: 'حسابدار تست', roleCode: RoleCode.ACCOUNTANT, status: 'APPROVED' as const },
+    { phone: '09100000004', username: 'warehouse_test', fullName: 'مسئول انبار تست', roleCode: RoleCode.WAREHOUSE_OPERATOR, status: 'APPROVED' as const },
+    { phone: '09100000005', username: 'sales_manager_test', fullName: 'مدیر فروش تست', roleCode: RoleCode.SALES_MANAGER, status: 'APPROVED' as const },
+    { phone: '09100000006', username: 'customer_test', fullName: 'مشتری همکار تست', roleCode: RoleCode.CUSTOMER, status: 'APPROVED' as const },
   ];
 
   for (const u of TEST_USERS) {
@@ -156,6 +164,7 @@ async function main() {
         update: {},
         create: {
           phone: u.phone,
+          username: u.username,
           fullName: u.fullName,
           roleId: role.id,
           status: u.status,

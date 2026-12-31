@@ -63,7 +63,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   add('/blog', 0.7);
 
   for (const category of catalog.categories) {
-    if (category.slug) add(`/shop?categorySlug=${encodeURIComponent(category.slug)}`, 0.7);
+    if (category.slug) add(`/shop/category/${encodeURIComponent(category.slug)}`, 0.7);
   }
   for (const product of catalog.products) {
     const slug = product.slug || product.sku;

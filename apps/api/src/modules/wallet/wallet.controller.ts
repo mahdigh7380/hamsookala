@@ -5,6 +5,7 @@ import { WalletService } from './wallet.service';
 import {
   AuthenticatedUser,
   CurrentUser,
+  AllowMembershipStatuses,
   RequirePermissions,
   Roles,
 } from '../../common/decorators/auth.decorators';
@@ -32,6 +33,7 @@ export class WalletController {
   ) {}
 
   @Get('me')
+  @AllowMembershipStatuses('PENDING', 'APPROVED')
   @ApiOperation({ summary: 'مشاهده موجودی و سقف اعتبار منفی کیف پول کاربر جاری' })
   async getMyWallet(@CurrentUser() user: AuthenticatedUser) {
     const wallet = await this.walletService.getOrCreateWallet(this.prisma, user.id);

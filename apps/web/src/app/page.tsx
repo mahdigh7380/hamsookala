@@ -19,7 +19,7 @@ export default async function HomePage() {
     const local = localCategories.find((item) => item.slug === category.slug || item.name === category.name);
     return {
       ...category,
-      href: `/shop?categorySlug=${encodeURIComponent(category.slug)}`,
+      href: `/shop/category/${encodeURIComponent(category.slug)}`,
       image: category.imageUrl || local?.imageUrl || local?.image || '/categories/cat-other.jpg',
     };
   });
@@ -27,7 +27,14 @@ export default async function HomePage() {
   // glass stays available as a compact, separate ordering path.
   const categories = [...excelCategories, { id: 'glass', name: 'گلس موبایل', href: '/glass', image: '/categories/cat-glass.jpg' }];
   const products = catalog.items;
-  const latest = products.slice(0, 8);
+  const configuredLatest = siteConfig.showcase?.latest || [];
+  const configuredProducts = configuredLatest.flatMap((selected) => {
+    const product = products.find((item) =>
+      item.id === selected.id || item.sku === selected.id || item.slug === selected.id,
+    );
+    return product ? [product] : [];
+  }).slice(0, 8);
+  const latest = configuredProducts.length ? configuredProducts : products.slice(0, 8);
   const bestsellers = [...products].sort((a, b) => Number(Boolean(b.attributes['برند'])) - Number(Boolean(a.attributes['برند']))).slice(0, 4);
 
   return (

@@ -4,6 +4,7 @@ import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { AuthenticatedUser } from '../../../common/decorators/auth.decorators';
+import { usernameFor } from '@hamsookala/shared';
 
 interface JwtPayload {
   sub: string;
@@ -45,6 +46,9 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     return {
       id: user.id,
       phone: user.phone,
+      username: usernameFor(user),
+      fullName: user.fullName,
+      shopName: user.shopName,
       role: user.role.code,
       status: user.status,
       priceLevel: user.priceLevel,

@@ -2,11 +2,15 @@ FROM node:22-alpine AS builder
 RUN apk add --no-cache openssl
 WORKDIR /app
 
-COPY package.json ./
+COPY package.json package-lock.json ./
 COPY packages/shared/package.json ./packages/shared/
 COPY apps/api/package.json ./apps/api/
 
-RUN npm install --workspace=@hamsookala/shared --workspace=@hamsookala/api --include-workspace-root
+# Client-engine generation uses Prisma's bundled WASM schema engine. A
+# placeholder URL lets the build validate the schema without a database;
+# the runtime container receives the real DATABASE_URL from compose.
+ENV DATABASE_URL=postgresql://hamsookala:hamsookala_dev_pass@postgres:5432/hamsookala?schema=public
+RUN npm install --workspace=@hamsookala/shared --workspace=@hamsookala/api --include-workspace-root --ignore-scripts
 
 COPY packages/shared ./packages/shared
 COPY apps/api ./apps/api

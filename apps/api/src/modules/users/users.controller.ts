@@ -4,11 +4,13 @@ import { UsersService } from './users.service';
 import {
   CompleteProfileDto,
   UpdatePriceLevelDto,
+  UpdateUserRoleDto,
   UpdateUserStatusDto,
 } from './dto/user.dto';
 import {
   AuthenticatedUser,
   CurrentUser,
+  AllowMembershipStatuses,
   RequirePermissions,
   Roles,
 } from '../../common/decorators/auth.decorators';
@@ -21,6 +23,7 @@ export class UsersController {
   constructor(private readonly service: UsersService) {}
 
   @Patch('me/profile')
+  @AllowMembershipStatuses('PENDING', 'APPROVED', 'REJECTED')
   @ApiOperation({ summary: 'تکمیل اطلاعات ثبت‌نام مغازه‌دار / همکار' })
   completeProfile(
     @CurrentUser() user: AuthenticatedUser,
@@ -33,8 +36,16 @@ export class UsersController {
   @Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN, RoleCode.ACCOUNTANT, RoleCode.SALES_MANAGER)
   @RequirePermissions('users.read')
   @ApiOperation({ summary: 'لیست تمام کاربران و مشتریان برای پنل مدیریت' })
-  listAll() {
-    return this.service.listAll();
+  listAll(@CurrentUser() admin: AuthenticatedUser) {
+    return this.service.listAll(admin);
+  }
+
+  @Get('admin/roles')
+  @Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN)
+  @RequirePermissions('users.read')
+  @ApiOperation({ summary: 'لیست نقش‌های قابل انتساب به کاربران برای مدیر' })
+  listAssignableRoles() {
+    return this.service.listRoles();
   }
 
   @Patch('admin/:id/status')
@@ -46,7 +57,19 @@ export class UsersController {
     @Body() dto: UpdateUserStatusDto,
     @CurrentUser() admin: AuthenticatedUser,
   ) {
-    return this.service.updateStatus(id, dto.status, admin.id, dto.reason);
+    return this.service.updateStatus(id, dto.status, admin, dto.reason);
+  }
+
+  @Patch('admin/:id/role')
+  @Roles(RoleCode.SUPER_ADMIN, RoleCode.ADMIN)
+  @RequirePermissions('users.approve')
+  @ApiOperation({ summary: 'تغییر نقش کاربر با ثبت تاریخچه و محافظت از نقش مدیر ارشد' })
+  updateRole(
+    @Param('id') id: string,
+    @Body() dto: UpdateUserRoleDto,
+    @CurrentUser() admin: AuthenticatedUser,
+  ) {
+    return this.service.updateRole(id, dto.roleCode, admin);
   }
 
   @Patch('admin/:id/price-level')

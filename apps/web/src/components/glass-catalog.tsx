@@ -73,7 +73,7 @@ export function GlassCatalog() {
         <div className="min-w-0">
           <section className="card p-4 sm:p-5" aria-label="جستجو و فیلتر گلس">
             <div className="grid gap-3 md:grid-cols-[1fr_180px_180px]">
-              <label className="relative block"><span className="sr-only">جستجوی مدل گلس</span><Icon name="search" className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} className="input !pr-12" placeholder="جستجو بر اساس نوع، مدل گوشی، برند یا SKU…" /></label>
+              <label className="relative block"><span className="sr-only">جستجوی مدل گلس</span><Icon name="search" className="pointer-events-none absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} className="input !pr-12" placeholder="جستجو بر اساس نوع، مدل گوشی، برند یا کد کالا…" /></label>
               <select value={brand} onChange={(event) => setBrand(event.target.value)} className="input" aria-label="فیلتر برند">{brands.map((item) => <option key={item} value={item}>{item === 'همه' ? 'همه برندها' : item}</option>)}</select>
               <select value={type} onChange={(event) => setType(event.target.value)} className="input" aria-label="فیلتر نوع گلس">{types.map((item) => <option key={item} value={item}>{item === 'همه' ? 'همه انواع' : item}</option>)}</select>
             </div>
@@ -97,7 +97,7 @@ export function GlassCatalog() {
                 <div className="aspect-[4/3] overflow-hidden bg-brand-50"><img src={model.images[0] || '/glass-hero.jpg'} alt={model.name} className="h-full w-full object-cover" loading="lazy" /></div>
                 <div className="flex flex-1 flex-col p-4">
                   <div className="flex items-start justify-between gap-2"><h2 className="text-sm font-extrabold leading-6 text-ink">{model.name}</h2><span className="shrink-0 rounded-full bg-brand-50 px-2 py-1 text-[10px] font-bold text-brand-700">{model.attributes['برند'] || model.brand || 'همسوکالا'}</span></div>
-                  <p className="mt-1 text-xs text-slate-400" dir="ltr">{model.sku}</p>
+                  <p className="mt-1 text-xs text-slate-400">کد کالا: <span dir="ltr">{model.sku}</span></p>
                   <Link href={`/glass/${encodeURIComponent(model.slug)}`} className="mt-2 text-xs font-bold text-brand-700 hover:text-brand-900">مشخصات و گالری این مدل</Link>
                   <VariantQuantitySelector product={model} value={currentSelections} onChange={(value) => setSelections((current) => ({ ...current, [model.id]: value }))} compact />
                   <button onClick={() => addModel(model)} className="btn-primary mt-4 w-full">افزودن انتخاب‌ها به سبد</button>

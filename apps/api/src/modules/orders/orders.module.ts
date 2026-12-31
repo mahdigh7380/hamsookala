@@ -7,9 +7,10 @@ import { PricingModule } from '../pricing/pricing.module';
 import { ExchangeRateModule } from '../exchange-rate/exchange-rate.module';
 import { LedgerModule } from '../ledger/ledger.module';
 import { PaymentsModule } from '../payments/payments.module';
+import { RewardModule } from '../rewards/reward.module';
 
 @Module({
-  imports: [PricingModule, ExchangeRateModule, LedgerModule, PaymentsModule],
+  imports: [PricingModule, ExchangeRateModule, LedgerModule, PaymentsModule, RewardModule],
   controllers: [OrdersController],
   providers: [OrdersService, OrderIntakeService, OrderWorkflowService],
   exports: [OrdersService, OrderWorkflowService],

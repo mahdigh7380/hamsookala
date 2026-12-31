@@ -11,7 +11,18 @@ export const ORDER_STATUS_LABELS: Record<string, string> = {
 };
 
 export function orderStatusLabel(status: string): string {
-  return ORDER_STATUS_LABELS[status] || status;
+  return ORDER_STATUS_LABELS[status] || 'وضعیت نامشخص';
+}
+
+export const INVOICE_STATUS_LABELS: Record<string, string> = {
+  UNPAID: 'پرداخت نشده',
+  PARTIAL: 'پرداخت جزئی',
+  PAID: 'پرداخت کامل',
+  CANCELLED: 'لغو شده',
+};
+
+export function invoiceStatusLabel(status: string): string {
+  return INVOICE_STATUS_LABELS[status] || 'وضعیت نامشخص';
 }
 
 export const PAYMENT_METHOD_LABELS: Record<string, string> = {
@@ -33,7 +44,7 @@ export function paymentMethodLabel(method: string): string {
 }
 
 export function paymentStatusLabel(status: string): string {
-  return PAYMENT_STATUS_LABELS[status] || status;
+  return PAYMENT_STATUS_LABELS[status] || 'وضعیت نامشخص';
 }
 
 export function money(value: unknown): string {

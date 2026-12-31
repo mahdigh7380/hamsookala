@@ -53,7 +53,7 @@ export function HeroSlider({ slides }: { slides: Slide[] }) {
                 <Icon name="arrow-left" className="h-5 w-5" />
               </Link>
             )}
-            <Link href="/glass" className="btn !border !border-white/30 !bg-white/10 !px-6 !py-3.5 !text-white backdrop-blur transition hover:bg-white/20">
+            <Link href="/shop" className="btn !border !border-white/30 !bg-white/10 !px-6 !py-3.5 !text-white backdrop-blur transition hover:bg-white/20">
               <Icon name="grid" className="h-5 w-5" />
               مشاهده همه کالاها
             </Link>

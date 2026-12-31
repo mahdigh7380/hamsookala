@@ -56,7 +56,7 @@ export function ProductDetail({ initialProduct }: { initialProduct: CatalogProdu
           {product.images.length > 1 && <div className="mt-3 flex gap-3 overflow-x-auto">{product.images.map((image, index) => <button key={image} onClick={() => setImageIndex(index)} className={`h-20 w-20 shrink-0 overflow-hidden rounded-xl border-2 ${imageIndex === index ? 'border-brand-600' : 'border-transparent'}`}><img src={image} alt="" className="h-full w-full object-cover" /></button>)}</div>}
         </div>
         <div>
-          <div className="flex flex-wrap items-center gap-2"><span className="chip">{product.category?.name || product.categoryName || 'لوازم جانبی موبایل'}</span><span className="text-xs text-slate-400" dir="ltr">SKU: {product.sku}</span></div>
+          <div className="flex flex-wrap items-center gap-2"><span className="chip">{product.category?.name || product.categoryName || 'لوازم جانبی موبایل'}</span><span className="text-xs text-slate-400">کد کالا: <span dir="ltr">{product.sku}</span></span></div>
           <h1 className="mt-4 text-2xl font-black leading-[1.5] text-ink sm:text-3xl">{product.name}</h1>
           <p className="mt-3 text-sm leading-7 text-muted">{product.description?.split('\n')[0]}</p>
           <div className="mt-5 flex flex-wrap gap-2">{product.features.slice(0, 4).map((feature) => <span key={feature} className="rounded-full bg-brand-50 px-3 py-1 text-xs font-bold text-brand-700">{feature}</span>)}</div>

@@ -15,22 +15,33 @@ function queryFromParams(params: URLSearchParams): URLSearchParams {
   return query;
 }
 
-export function CatalogBrowser({ initialData }: { initialData: CatalogResponse }) {
+function withRouteCategory(params: URLSearchParams, categorySlug?: string): URLSearchParams {
+  const result = new URLSearchParams(params);
+  if (categorySlug && !result.has('categorySlug')) result.set('categorySlug', categorySlug);
+  return result;
+}
+
+export function CatalogBrowser({ initialData, initialCategorySlug }: { initialData: CatalogResponse; initialCategorySlug?: string }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const routeCategorySlug = initialCategorySlug || searchParams.get('categorySlug') || searchParams.get('cat') || searchParams.get('category') || '';
   const [data, setData] = useState(initialData);
   const [loading, setLoading] = useState(false);
   const [mobileFilters, setMobileFilters] = useState(false);
   const [selectedVariant, setSelectedVariant] = useState<Record<string, string>>({});
+  const [searchValue, setSearchValue] = useState(searchParams.get('search') || '');
+  const currentSearch = searchParams.get('search') || '';
 
-  const reload = useCallback(async (params: URLSearchParams) => {
+  useEffect(() => setSearchValue(currentSearch), [currentSearch]);
+
+  const reload = useCallback(async (params: URLSearchParams, includeRouteCategory = true) => {
     setLoading(true);
     try {
-      setData(await fetchCatalog(queryFromParams(params)));
+      setData(await fetchCatalog(queryFromParams(withRouteCategory(params, includeRouteCategory ? initialCategorySlug : undefined))));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [initialCategorySlug]);
 
   useEffect(() => {
     setData(initialData);
@@ -50,7 +61,7 @@ export function CatalogBrowser({ initialData }: { initialData: CatalogResponse }
   }, [reload, searchParams]);
 
   function update(key: string, value: string | null, extra?: Record<string, string | null>) {
-    const params = new URLSearchParams(searchParams.toString());
+    const params = withRouteCategory(new URLSearchParams(searchParams.toString()), initialCategorySlug);
     if (value) params.set(key, value); else params.delete(key);
     if (key === 'categorySlug') {
       params.delete('cat');
@@ -62,11 +73,23 @@ export function CatalogBrowser({ initialData }: { initialData: CatalogResponse }
       }
     }
     if (key !== 'page') params.delete('page');
-    router.push(`/shop?${params.toString()}`, { scroll: false });
-    reload(params);
+
+    const currentCategory = key === 'categorySlug'
+      ? value || ''
+      : params.get('categorySlug') || initialCategorySlug || '';
+    const targetParams = new URLSearchParams(params);
+    targetParams.delete('categorySlug');
+    targetParams.delete('cat');
+    targetParams.delete('category');
+    const query = targetParams.toString();
+    const target = currentCategory
+      ? `/shop/category/${encodeURIComponent(currentCategory)}${query ? `?${query}` : ''}`
+      : `/shop${query ? `?${query}` : ''}`;
+    router.push(target, { scroll: false });
+    reload(params, key === 'categorySlug' && !value ? false : true);
   }
 
-  const selectedCategory = data.categories.find((category) => category.slug === searchParams.get('categorySlug') || category.slug === searchParams.get('cat') || category.slug === searchParams.get('category'));
+  const selectedCategory = data.categories.find((category) => category.slug === routeCategorySlug);
   const activeFilterCount = ['attribute', 'value', 'brand', 'search'].filter((key) => searchParams.get(key)).length;
 
   return (
@@ -79,9 +102,30 @@ export function CatalogBrowser({ initialData }: { initialData: CatalogResponse }
               <h1 className="text-2xl font-black text-ink sm:text-3xl">{selectedCategory?.name || 'همه محصولات'}</h1>
               <p className="mt-2 max-w-2xl text-sm leading-7 text-muted">{selectedCategory?.description || 'محصولات را بر اساس دسته، برند و ویژگی فیلتر کنید. قیمت فقط برای حساب‌های تاییدشده نمایش داده می‌شود.'}</p>
             </div>
-            <div className="flex items-center gap-2">
-              <label className="sr-only" htmlFor="catalog-search">جست‌وجو</label>
-              <input id="catalog-search" defaultValue={searchParams.get('search') || ''} onKeyDown={(event) => { if (event.key === 'Enter') update('search', event.currentTarget.value || null); }} placeholder="جست‌وجوی اسم، SKU یا ویژگی…" className="input h-11 w-full min-w-0 sm:w-72" />
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <form
+                role="search"
+                aria-label="جست‌وجوی کالا در کاتالوگ"
+                className="flex min-w-0 flex-1 items-center gap-2"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  update('search', searchValue.trim() || null);
+                }}
+              >
+                <label htmlFor="catalog-search" className="sr-only">جست‌وجوی کالا</label>
+                <input
+                  id="catalog-search"
+                  type="search"
+                  value={searchValue}
+                  onChange={(event) => setSearchValue(event.target.value)}
+                  placeholder="نام کالا، کد کالا یا ویژگی…"
+                  className="input h-11 min-w-0 flex-1 sm:w-72"
+                />
+                <button type="submit" className="btn-primary h-11 shrink-0 !px-4">
+                  <Icon name="search" className="h-4 w-4" />
+                  جست‌وجو
+                </button>
+              </form>
               <button onClick={() => setMobileFilters(!mobileFilters)} className="btn-secondary h-11 shrink-0 lg:hidden"><Icon name="filter" className="h-4 w-4" /> فیلتر</button>
             </div>
           </div>

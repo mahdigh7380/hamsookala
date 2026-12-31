@@ -6,6 +6,7 @@ import { RefreshTokenDto, RequestOtpDto, VerifyOtpDto } from './dto/auth.dto';
 import {
   AuthenticatedUser,
   CurrentUser,
+  AllowMembershipStatuses,
   Public,
 } from '../../common/decorators/auth.decorators';
 
@@ -42,6 +43,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @AllowMembershipStatuses('PENDING', 'APPROVED', 'REJECTED')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'خروج و ابطال Refresh Token' })
   logout(@Body() dto: RefreshTokenDto) {
@@ -49,6 +51,7 @@ export class AuthController {
   }
 
   @Get('me')
+  @AllowMembershipStatuses('PENDING', 'APPROVED', 'REJECTED')
   @ApiBearerAuth()
   @ApiOperation({ summary: 'دریافت اطلاعات کاربر جاری و مجوزهای او' })
   me(@CurrentUser() user: AuthenticatedUser) {
